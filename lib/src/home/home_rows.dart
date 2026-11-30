@@ -13,10 +13,10 @@ import '../sources/source_models.dart';
 import '../sources/source_providers.dart';
 import 'taste_profile.dart';
 
-/// Watches only the loading flag so rows rebuild once history has loaded,
-/// not on every play.
+/// Watches only the cold-start load (loading with no records yet), so rows
+/// rebuild once history has loaded, not on every play's forced reload.
 Set<int> _playedIds(Ref ref) {
-  ref.watch(historyProvider.select((s) => s.isLoading));
+  ref.watch(historyProvider.select((s) => s.isLoading && s.records.isEmpty));
   return {for (final r in ref.read(historyProvider).records) r.work.id};
 }
 

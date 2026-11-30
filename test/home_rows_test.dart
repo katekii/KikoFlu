@@ -24,6 +24,12 @@ class _Store extends AudienceModeStore {
 class _History extends StateNotifier<HistoryState> implements HistoryNotifier {
   _History(List<HistoryRecord> r, {bool loading = false})
     : super(HistoryState(records: r, isLoading: loading));
+  void reload() {
+    final r = state.records;
+    state = HistoryState(records: r, isLoading: true);
+    state = HistoryState(records: r, isLoading: false);
+  }
+
   void loaded(List<HistoryRecord> r) =>
       state = HistoryState(records: r, isLoading: false);
   @override
@@ -151,6 +157,23 @@ void main() {
       ),
     ]);
     expect((await c.read(homeRowProvider(null).future)).map((w) => w.identity.id), ['2']);
+  });
+
+  test('a history reload that keeps records does not refetch rows', () async {
+    var calls = 0;
+    final history = _History([
+      HistoryRecord(work: const Work(id: 99, title: 'x'), lastPlayedTime: DateTime(2026)),
+    ]);
+    final c = await _container([
+      _Source('asmr18', () async {
+        calls++;
+        return SourcePage([_work('1', 'general')]);
+      }),
+    ], historyNotifier: history);
+    await c.read(homeRowProvider(null).future);
+    history.reload();
+    await c.read(homeRowProvider(null).future);
+    expect(calls, 1);
   });
 
   Map<String, dynamic> item(int id, String age) => {
