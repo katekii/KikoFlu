@@ -31,6 +31,9 @@ void main() {
     expect(w.name, 'C');
     expect(w.tags!.single.name, 'a');
     expect(w.images, ['https://example.com/a.jpg']);
+    final cover = w.getCoverImageUrl('https://asmr.one');
+    expect(cover, 'https://example.com/a.jpg');
+    expect(cover, isNot(contains('/api/cover/')));
   });
 
   test('history record round-trips sourceWork', () {
@@ -64,6 +67,7 @@ void main() {
       'work_json': '{"id":5,"title":"Old"}',
       'last_played_time': 1000,
     });
+    addTearDown(() => databaseFactoryFfi.deleteDatabase(path));
     await v3.close();
     final v4 = await databaseFactoryFfi.openDatabase(
       path,
@@ -71,7 +75,6 @@ void main() {
     );
     final rows = (await v4.query('history')).map(HistoryRecord.fromMap).toList();
     await v4.close();
-    await databaseFactoryFfi.deleteDatabase(path);
     expect(rows, hasLength(1));
     expect(rows.single.work.id, 5);
     expect(rows.single.sourceWork, isNull);

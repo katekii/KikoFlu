@@ -149,6 +149,8 @@ class Work extends Equatable {
   }
 
   String getCoverImageUrl(String baseUrl, {String? token}) {
+    // Source works (negative synthetic id) carry their own artwork URL.
+    if (id < 0) return (images?.isNotEmpty ?? false) ? images!.first : '';
     String normalizedUrl = baseUrl;
     if (baseUrl.isNotEmpty &&
         !baseUrl.startsWith('http://') &&

@@ -23,6 +23,7 @@ import '../widgets/work_detail/work_detail_section_title.dart';
 import '../widgets/work_detail/work_extra_sections.dart';
 import '../widgets/work_detail/work_title_header.dart';
 import '../services/audience_policy.dart';
+import '../services/log_service.dart';
 import 'source_models.dart';
 import 'source_providers.dart';
 import 'source_download.dart';
@@ -112,7 +113,10 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen> {
               sourceWorkToHistoryWork(details.work),
               sourceWork: details.work,
             );
-      } catch (_) {}
+      } catch (e) {
+        LogService.instance.warning('Failed to record source history: $e',
+            tag: 'Playback');
+      }
       final player = ref.read(audioPlayerServiceProvider);
       final position = library.positionMs(track.identity.key);
       if (_allowed(track.age) &&
