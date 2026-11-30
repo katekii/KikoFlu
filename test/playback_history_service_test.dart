@@ -371,7 +371,9 @@ void main() {
       service.setSessionForTest(
         workId: id,
         work: service.currentWork!,
-        track: _makeTrack(id),
+        track: _makeTrack(id).copyWith(
+          requestHeaders: const {'Referer': 'https://example.org/'},
+        ),
         sessionListenedMs: 4000,
       );
       await service.onSeekCommitted(const Duration(seconds: 7));
@@ -380,6 +382,9 @@ void main() {
       expect(row!.totalListenedMs, 5000);
       expect(row.lastPositionMs, 7000);
       expect(row.sourceWork?.identity.key, source.identity.key);
+      expect(row.lastTrack!.requestHeaders, isEmpty);
+      expect(row.lastTrack!.url, isEmpty);
+      expect(row.lastTrack!.title, 'Track track-1');
       expect(fetched, isEmpty);
     });
 

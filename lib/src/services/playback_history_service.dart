@@ -211,7 +211,11 @@ class PlaybackHistoryService {
     final record = HistoryRecord(
       work: _currentWork!,
       lastPlayedTime: now,
-      lastTrack: _currentTrack,
+      // Source rows are display-only (resume goes through SourceDetailScreen):
+      // don't persist stream URLs or request headers.
+      lastTrack: _currentWork!.id < 0
+          ? _currentTrack?.copyWith(url: '', requestHeaders: const {})
+          : _currentTrack,
       lastPositionMs: _lastKnownPositionMs,
       playlistIndex: _playlistIndex,
       playlistTotal: _playlistTotal,
