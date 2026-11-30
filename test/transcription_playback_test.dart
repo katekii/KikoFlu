@@ -88,7 +88,7 @@ void main() {
     },
   );
   test(
-    'source selection and language survive restart including empty selection',
+    'source selection survives restart including empty selection; saved language is ignored',
     () async {
       final first = SourceSelectionNotifier();
       await first.select(sources: {}, language: 'en');
@@ -96,7 +96,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       expect(second.state.enabled, isEmpty);
-      expect(second.state.language, 'en');
+      expect(second.state.language, isNull);
       first.dispose();
       second.dispose();
     },
