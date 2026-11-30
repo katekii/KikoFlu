@@ -106,6 +106,10 @@ class _NoSource implements SourceConnector {
   @override
   String get name => id;
   @override
+  Set<SourceFilterKind> get supportedFilters => const {};
+  @override
+  bool get supportsOrdering => false;
+  @override
   Future<SourceDetails> details(SourceWork work) =>
       Completer<SourceDetails>().future;
   @override

@@ -27,6 +27,10 @@ class WebsiteConnector implements SourceConnector {
     fetch,
   );
   @override
+  Set<SourceFilterKind> get supportedFilters => const {};
+  @override
+  bool get supportsOrdering => false;
+  @override
   final String id;
   @override
   final String name;

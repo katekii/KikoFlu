@@ -19,9 +19,18 @@ SourceWork work(
 );
 
 class FakeSource implements SourceConnector {
-  FakeSource(this.id, this.fetch);
+  FakeSource(
+    this.id,
+    this.fetch, {
+    this.supportedFilters = const {},
+    this.supportsOrdering = false,
+  });
   @override
   final String id;
+  @override
+  final Set<SourceFilterKind> supportedFilters;
+  @override
+  final bool supportsOrdering;
   @override
   String get name => id;
   final Future<SourcePage> Function(String?) fetch;
@@ -34,6 +43,57 @@ class FakeSource implements SourceConnector {
 }
 
 void main() {
+  test('content filter skips unsupported source', () async {
+    var secondCalls = 0;
+    final catalog = SourceCatalog([
+      FakeSource(
+        'first',
+        (_) async => SourcePage([work('first', '1')]),
+        supportedFilters: {SourceFilterKind.tag},
+      ),
+      FakeSource('second', (_) async {
+        secondCalls++;
+        return SourcePage([work('second', '2')]);
+      }),
+    ]);
+    await catalog.reset(
+      const SourceQuery(
+        mode: AudienceMode.general,
+        filters: [SourceFilter(SourceFilterKind.tag, 'x')],
+      ),
+      {'first', 'second'},
+    );
+    expect(secondCalls, 0);
+    expect(catalog.state.skippedSources, ['second']);
+    expect(catalog.state.sources['second']!.error, isNull);
+    expect(catalog.state.hasMore, isFalse);
+    expect(catalog.state.visibleWorks.map((w) => w.identity.source), ['first']);
+  });
+  test('ordering never skips', () async {
+    var calls = 0;
+    Future<SourcePage> fetch(String? _) async {
+      calls++;
+      return const SourcePage([]);
+    }
+
+    final catalog = SourceCatalog([FakeSource('a', fetch), FakeSource('b', fetch)]);
+    await catalog.reset(
+      const SourceQuery(mode: AudienceMode.general, order: 'release'),
+      {'a', 'b'},
+    );
+    expect(calls, 2);
+    expect(catalog.state.skippedSources, isEmpty);
+  });
+  test('kikoeruToken sanitizes', () {
+    expect(
+      kikoeruToken(const SourceFilter(SourceFilterKind.tag, ' a\$b ')),
+      '\$tag:ab\$',
+    );
+    expect(
+      kikoeruToken(const SourceFilter(SourceFilterKind.circle, '音声')),
+      '\$circle:音声\$',
+    );
+  });
   test(
     'identities separate provider, server/account and local ID without lossy escaping',
     () {

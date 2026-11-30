@@ -9,18 +9,23 @@ class SourceResult {
     this.started = false,
     this.loading = false,
     this.error,
+    this.skipped = false,
   });
   final List<SourceWork> works;
   final String? cursor;
-  final bool started, loading;
+  final bool started, loading, skipped;
   final String? error;
-  bool get hasMore => !started || cursor != null;
+  bool get hasMore => !skipped && (!started || cursor != null);
 }
 
 class CatalogState {
   const CatalogState(this.query, this.sources);
   final SourceQuery query;
   final Map<String, SourceResult> sources;
+  List<String> get skippedSources => [
+    for (final e in sources.entries)
+      if (e.value.skipped) e.key,
+  ];
   bool get loading => sources.values.any((s) => s.loading);
   bool get hasMore => sources.values.any((s) => s.hasMore && s.error == null);
   List<SourceWork> get visibleWorks {
@@ -58,7 +63,12 @@ class SourceCatalog {
     _publish(
       CatalogState(query, {
         for (final id in connectors.keys)
-          if (enabled.contains(id)) id: const SourceResult(),
+          if (enabled.contains(id))
+            id: SourceResult(
+              skipped: !connectors[id]!.supportedFilters.containsAll(
+                query.filters.map((f) => f.kind),
+              ),
+            ),
       }),
     );
     await loadMore();

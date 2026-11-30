@@ -222,11 +222,40 @@ class SourceFile {
       SourceFile(title: json['title'] as String, url: json['url'] as String);
 }
 
+enum SourceFilterKind { tag, va, circle }
+
+class SourceFilter {
+  const SourceFilter(this.kind, this.value);
+  final SourceFilterKind kind;
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is SourceFilter && kind == other.kind && value == other.value;
+  @override
+  int get hashCode => Object.hash(kind, value);
+}
+
+/// Kikoeru search token, e.g. `$tag:name$` (see search_type.dart).
+String kikoeruToken(SourceFilter f) =>
+    '\$${f.kind.name}:${f.value.replaceAll('\$', '').trim()}\$';
+
 class SourceQuery {
-  const SourceQuery({required this.mode, this.text = '', this.language});
+  const SourceQuery({
+    required this.mode,
+    this.text = '',
+    this.language,
+    this.filters = const <SourceFilter>[],
+    this.order,
+    this.sort,
+    this.subtitlesOnly = false,
+  });
   final AudienceMode mode;
   final String text;
   final String? language;
+  final List<SourceFilter> filters;
+  // Same strings as SortOrder.value / SortDirection.value.
+  final String? order, sort;
+  final bool subtitlesOnly;
 }
 
 class SourcePage {

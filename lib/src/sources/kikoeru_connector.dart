@@ -19,6 +19,10 @@ class KikoeruConnector implements SourceConnector {
   String get id => 'kikoeru';
   @override
   String get name => 'ASMR.one / Kikoeru';
+  @override
+  Set<SourceFilterKind> get supportedFilters => SourceFilterKind.values.toSet();
+  @override
+  bool get supportsOrdering => true;
   String get scope =>
       '${Uri.parse(host.startsWith('http') ? host : 'https://$host').replace(query: '', fragment: '').toString().replaceFirst(RegExp(r'/$'), '')}/account/${Uri.encodeComponent(account)}';
   @override
@@ -29,12 +33,20 @@ class KikoeruConnector implements SourceConnector {
       );
     }
     final page = int.tryParse(cursor ?? '1') ?? 1;
-    final data = query.text.trim().isEmpty
+    final keyword = [
+      query.text.trim(),
+      ...query.filters.map(kikoeruToken),
+    ].where((p) => p.isNotEmpty).join(' ');
+    final ordered = query.order != null || query.sort != null;
+    final data = keyword.isEmpty && !ordered && !query.subtitlesOnly
         ? await api.getWorks(page: page, pageSize: 40)
         : await api.searchWorks(
-            keyword: query.text.trim(),
+            keyword: keyword,
             page: page,
             pageSize: 40,
+            order: query.order,
+            sort: query.sort,
+            subtitle: query.subtitlesOnly ? 1 : null,
           );
     final works = (data['works'] as List? ?? []).whereType<Map>().map((item) {
       final work = Work.fromJson(Map<String, dynamic>.from(item));
