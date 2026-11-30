@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
 import '../screens/search_screen.dart';
 import '../screens/work_detail_screen.dart';
@@ -52,15 +51,11 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
     final works = catalog.visibleWorks
         .where((w) => ContentAccessGate.permits(context, w.age))
         .toList();
-    Future<void> save({
-      Set<String>? enabled,
-      String? language,
-      bool clear = false,
-    }) async {
+    Future<void> save({Set<String>? enabled}) async {
       try {
         await ref
             .read(sourceSelectionProvider.notifier)
-            .select(sources: enabled, language: language, clearLanguage: clear);
+            .select(sources: enabled);
       } catch (error) {
         if (context.mounted) {
           ScaffoldMessenger.of(
@@ -117,30 +112,6 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
                           save(enabled: next);
                         },
                       ),
-                    ActionChip(
-                      label: const Text('ASMRchive'),
-                      avatar: const Icon(Icons.info_outline, size: 18),
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => AlertDialog(
-                          title: Text('ASMRchive · ${s.sourceUnavailable}'),
-                          content: Text(s.sourceArchiveReason),
-                          actions: [
-                            TextButton(
-                              onPressed: () => launchUrl(
-                                Uri.parse('https://asmrchive.moe/about'),
-                                mode: LaunchMode.externalApplication,
-                              ),
-                              child: Text(s.sourceOpenWebsite),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: Text(s.close),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -149,28 +120,6 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    DropdownButton<String>(
-                      value: selection.language ?? 'all',
-                      hint: Text(s.sourceLanguage),
-                      items: [
-                        DropdownMenuItem(
-                          value: 'all',
-                          child: Text(s.sourceAllLanguages),
-                        ),
-                        DropdownMenuItem(
-                          value: 'en',
-                          child: Text(s.sourceEnglish),
-                        ),
-                        DropdownMenuItem(
-                          value: 'ja',
-                          child: Text(s.sourceJapanese),
-                        ),
-                      ],
-                      onChanged: (value) => save(
-                        language: value == 'all' ? null : value,
-                        clear: value == 'all',
-                      ),
-                    ),
                     TextButton.icon(
                       onPressed: () => _open(const SourceLibraryScreen()),
                       icon: const Icon(Icons.download_done),
@@ -306,7 +255,7 @@ class SourceWorkCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                '${sourceNames[work.identity.source] ?? work.identity.source} · ${work.language ?? S.of(context).sourceUnknown}',
+                '${sourceNames[work.identity.source] ?? work.identity.source}${work.language == null ? '' : ' · ${work.language}'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall,

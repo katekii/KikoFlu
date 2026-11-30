@@ -16,10 +16,10 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final sources = <SourceConnector>[
         FakeSource(
-          'japaneseasmr',
+          'kikoeru',
           (_) async => SourcePage([
-            work('japaneseasmr', 'safe'),
-            work('japaneseasmr', 'adult', age: 'r18'),
+            work('kikoeru', 'safe'),
+            work('kikoeru', 'adult', age: 'r18'),
           ]),
         ),
         FakeSource(
@@ -40,12 +40,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Quiet rain'), findsOneWidget);
       expect(find.textContaining('Temporarily offline'), findsOneWidget);
-      expect(find.byType(FilterChip), findsNWidgets(3));
-      expect(find.text('ASMRchive'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilterChip, 'JapaneseASMR'));
+      expect(find.byType(FilterChip), findsNWidgets(2));
+      await tester.tap(find.widgetWithText(FilterChip, 'ASMR.one / Kikoeru'));
       await tester.pumpAndSettle();
       expect(find.text('Quiet rain'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
+
+  Future<void> pumpCatalog(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sourceConnectorsProvider.overrideWithValue(<SourceConnector>[
+            FakeSource('kikoeru', (_) async => const SourcePage([])),
+          ]),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          home: Scaffold(body: SourceCatalogScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('catalog hides unfinished sources and language filter', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpCatalog(tester);
+    expect(find.text('JapaneseASMR'), findsNothing);
+    expect(find.text('ASMRchive'), findsNothing);
+    expect(find.byType(DropdownButton<String>), findsNothing);
+  });
+
+  testWidgets('stale pref with only japaneseasmr shows no-selection text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'catalog_sources_v1': ['japaneseasmr'],
+    });
+    await pumpCatalog(tester);
+    expect(find.text('Select a source to browse'), findsOneWidget);
+  });
 }

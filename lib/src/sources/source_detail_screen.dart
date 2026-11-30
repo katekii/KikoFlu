@@ -454,7 +454,7 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '${sourceNames[work.identity.source]} · ${work.language ?? s.sourceUnknown}',
+                        '${sourceNames[work.identity.source]}${work.language == null ? '' : ' · ${work.language}'}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),

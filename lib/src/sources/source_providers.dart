@@ -17,7 +17,6 @@ import 'website_connector.dart';
 
 const sourceNames = {
   'kikoeru': 'ASMR.one / Kikoeru',
-  'japaneseasmr': 'JapaneseASMR',
   'asmr18': 'ASMR18',
 };
 
@@ -31,14 +30,13 @@ final sourceConnectorsProvider = Provider<List<SourceConnector>>((ref) {
       connected: auth.isLoggedIn,
       token: auth.token,
     ),
-    WebsiteConnector.japaneseAsmr(),
     WebsiteConnector.asmr18(),
   ];
 });
 
 class SourceSelection {
   const SourceSelection({
-    this.enabled = const {'kikoeru', 'japaneseasmr', 'asmr18'},
+    this.enabled = const {'kikoeru', 'asmr18'},
     this.language,
     this.ready = false,
   });
