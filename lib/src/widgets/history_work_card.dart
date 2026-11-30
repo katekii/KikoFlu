@@ -90,14 +90,17 @@ class HistoryWorkCard extends ConsumerWidget {
                           imageUrl: work.getCoverImageUrl(host, token: token),
                           httpHeaders: httpHeaders,
                           cacheKey: 'work_cover_${work.id}',
-                          memCacheWidth: (210 * MediaQuery.devicePixelRatioOf(context)).round(),
+                          memCacheWidth:
+                              (210 * MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
                           fit: BoxFit.cover,
                           placeholder: (context, url) => _buildCoverPlaceholder(
                             context,
                             work.blurHash ??
                                 BlurHashService.instance.getBlurHash(work.id),
                           ),
-                          errorWidget: (context, url, error) => _buildCoverPlaceholder(
+                          errorWidget: (context, url, error) =>
+                              _buildCoverPlaceholder(
                             context,
                             work.blurHash ??
                                 BlurHashService.instance.getBlurHash(work.id),
@@ -198,8 +201,7 @@ class HistoryWorkCard extends ConsumerWidget {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w500,
-                                    color:
-                                        cs.primary,
+                                    color: cs.primary,
                                   ),
                                 ),
                                 if (record.playlistTotal > 0)
@@ -207,8 +209,7 @@ class HistoryWorkCard extends ConsumerWidget {
                                     '${record.playlistIndex + 1} / ${record.playlistTotal}',
                                     style: TextStyle(
                                       fontSize: 10,
-                                      color:
-                                          cs.outline,
+                                      color: cs.outline,
                                     ),
                                   ),
                               ],
@@ -260,7 +261,8 @@ class HistoryWorkCard extends ConsumerWidget {
       allFiles = await apiService.getWorkTracks(work.id);
       ref.read(fileListControllerProvider.notifier).updateFiles(allFiles);
     } catch (e) {
-      LogService.instance.warning('Failed to update file list: $e', tag: 'Playback');
+      LogService.instance
+          .warning('Failed to update file list: $e', tag: 'Playback');
       try {
         final tasks = await DownloadService.instance.getWorkTasks(work.id);
         if (tasks.isNotEmpty) {
@@ -279,7 +281,8 @@ class HistoryWorkCard extends ConsumerWidget {
           }
         }
       } catch (e2) {
-        LogService.instance.warning('Failed to load downloaded files: $e2', tag: 'Playback');
+        LogService.instance
+            .warning('Failed to load downloaded files: $e2', tag: 'Playback');
       }
     }
 
@@ -289,7 +292,8 @@ class HistoryWorkCard extends ConsumerWidget {
       if (file['type'] == 'folder') return false;
       final fileHash = file['hash'];
       final fileName = file['title'] ?? file['name'];
-      if (rec.lastTrack?.hash != null && fileHash == rec.lastTrack!.hash) return true;
+      if (rec.lastTrack?.hash != null && fileHash == rec.lastTrack!.hash)
+        return true;
       return fileName == rec.lastTrack?.title;
     }
 
@@ -302,7 +306,8 @@ class HistoryWorkCard extends ConsumerWidget {
       }).toList();
     }
 
-    List<dynamic> findSiblingAudioFiles(List<dynamic> files, HistoryRecord rec) {
+    List<dynamic> findSiblingAudioFiles(
+        List<dynamic> files, HistoryRecord rec) {
       for (final file in files) {
         if (file['type'] == 'folder') {
           if (file['children'] != null) {
@@ -340,6 +345,7 @@ class HistoryWorkCard extends ConsumerWidget {
         }
         return result;
       }
+
       audioFiles = flatten(allFiles);
     }
 
@@ -363,7 +369,8 @@ class HistoryWorkCard extends ConsumerWidget {
       String audioUrl = '';
 
       if (fileHash != null) {
-        final localPath = await downloadService.getDownloadedFilePath(work.id, fileHash);
+        final localPath =
+            await downloadService.getDownloadedFilePath(work.id, fileHash);
         if (localPath != null) {
           audioUrl = 'file://$localPath';
         } else {
@@ -425,7 +432,8 @@ class HistoryWorkCard extends ConsumerWidget {
       return;
     }
 
-    final tracks = await _buildTracks(record: record, context: context, ref: ref);
+    final tracks =
+        await _buildTracks(record: record, context: context, ref: ref);
 
     if (tracks == null) {
       if (record.lastTrack != null) {
@@ -436,7 +444,8 @@ class HistoryWorkCard extends ConsumerWidget {
           await AudioPlayerService.instance.play();
           ref.read(historyProvider.notifier).addOrUpdate(work);
         } catch (e) {
-          LogService.instance.error('Failed to resume playback: $e', tag: 'Playback');
+          LogService.instance
+              .error('Failed to resume playback: $e', tag: 'Playback');
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).playbackFailed(e.toString()))),
@@ -458,13 +467,15 @@ class HistoryWorkCard extends ConsumerWidget {
 
     if (tracks.isNotEmpty) {
       try {
-        await AudioPlayerService.instance.updateQueue(tracks, startIndex: index);
+        await AudioPlayerService.instance
+            .updateQueue(tracks, startIndex: index);
         await AudioPlayerService.instance
             .seek(Duration(milliseconds: record.lastPositionMs));
         await AudioPlayerService.instance.play();
         ref.read(historyProvider.notifier).addOrUpdate(work);
       } catch (e) {
-        LogService.instance.error('Failed to resume playback: $e', tag: 'Playback');
+        LogService.instance
+            .error('Failed to resume playback: $e', tag: 'Playback');
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(S.of(context).playbackFailed(e.toString()))),
@@ -493,7 +504,10 @@ class HistoryWorkCard extends ConsumerWidget {
               width: 32,
               height: 4,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -503,8 +517,8 @@ class HistoryWorkCard extends ConsumerWidget {
               child: Text(
                 work.title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                      fontWeight: FontWeight.bold,
+                    ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -512,23 +526,28 @@ class HistoryWorkCard extends ConsumerWidget {
             const SizedBox(height: 16),
             // Source works (negative ids) must never reach Kikoeru APIs.
             if (work.id >= 0) ...[
-            ListTile(
-              leading: Icon(Icons.playlist_play, color: Theme.of(context).colorScheme.primary),
-              title: Text(s.playNext),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.pop(ctx, {'action': 'play_next'}),
-            ),
-            ListTile(
-              leading: Icon(Icons.playlist_add, color: Theme.of(context).colorScheme.primary),
-              title: Text(s.addToPlaylist),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.pop(ctx, {'action': 'add_to_playlist'}),
-            ),
+              ListTile(
+                leading: Icon(Icons.playlist_play,
+                    color: Theme.of(context).colorScheme.primary),
+                title: Text(s.playNext),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(ctx, {'action': 'play_next'}),
+              ),
+              ListTile(
+                leading: Icon(Icons.playlist_add,
+                    color: Theme.of(context).colorScheme.primary),
+                title: Text(s.addToPlaylist),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(ctx, {'action': 'add_to_playlist'}),
+              ),
             ],
             ListTile(
-              leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
-              title: Text(s.deleteRecord, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.error),
+              leading: Icon(Icons.delete_outline,
+                  color: Theme.of(context).colorScheme.error),
+              title: Text(s.deleteRecord,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              trailing: Icon(Icons.chevron_right,
+                  color: Theme.of(context).colorScheme.error),
               onTap: () => Navigator.pop(ctx, {'action': 'delete_record'}),
             ),
             const SizedBox(height: 16),
@@ -560,7 +579,8 @@ class HistoryWorkCard extends ConsumerWidget {
   Future<void> _handlePlayNext(BuildContext context, WidgetRef ref) async {
     final s = S.of(context);
 
-    final tracks = await _buildTracks(record: record, context: context, ref: ref);
+    final tracks =
+        await _buildTracks(record: record, context: context, ref: ref);
 
     if (tracks == null) {
       if (context.mounted) {
