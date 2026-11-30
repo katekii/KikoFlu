@@ -67,18 +67,24 @@ final recommendedRowProvider = FutureProvider<List<SourceWork>>((ref) async {
     return [
       for (final item in (data['works'] as List? ?? []).whereType<Map>())
         kikoeru.kikoeruSourceWork(item),
-    ].where((w) =>
-        AudiencePolicy.allows(w.age, mode) &&
-        !played.contains(w.legacyWork?.id)).toList();
+    ]
+        .where((w) =>
+            AudiencePolicy.allows(w.age, mode) &&
+            !played.contains(w.legacyWork?.id))
+        .toList();
   } catch (e) {
     LogService.instance.warning('Recommended row failed: $e', tag: 'home');
     return const [];
   }
 });
 
-final homeTasteProvider = Provider<List<SourceFilter>>(
-  (ref) => tasteFilters(ref.watch(historyProvider).records),
-);
+final homeTasteProvider = Provider<List<SourceFilter>>((ref) {
+  final mode = ref.watch(audienceProvider.select((s) => s.mode));
+  return tasteFilters([
+    for (final r in ref.watch(historyProvider).records)
+      if (AudiencePolicy.allows(r.work.age, mode)) r,
+  ]);
+});
 
 void refreshHome(WidgetRef ref) {
   ref.invalidate(homeRowProvider);

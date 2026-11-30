@@ -43,12 +43,18 @@ class _Source implements SourceConnector {
   String get name => id;
   @override
   Future<SourcePage> browse(SourceQuery query, {String? cursor}) async =>
-      SourcePage([
+      const SourcePage([
         SourceWork(
-          identity: const SourceIdentity('asmr18', 'x', 'n1'),
+          identity: SourceIdentity('asmr18', 'x', 'n1'),
           title: 'Fresh work',
           pageUrl: 'u',
           age: 'general',
+        ),
+        SourceWork(
+          identity: SourceIdentity('asmr18', 'x', 'm1'),
+          title: 'Mature work',
+          pageUrl: 'u',
+          age: 'adult',
         ),
       ]);
   @override
@@ -56,15 +62,22 @@ class _Source implements SourceConnector {
       SourceDetails(work, const []);
 }
 
-HistoryRecord _rec(int id, {List<String> tags = const []}) => HistoryRecord(
-  work: Work(
-    id: id,
-    title: 'h$id',
-    age: 'general',
-    tags: [for (final t in tags) Tag(id: 1, name: t)],
-  ),
-  lastPlayedTime: DateTime(2026),
-);
+HistoryRecord _rec(
+  int id, {
+  List<String> tags = const [],
+  String age = 'general',
+  int ms = 0,
+}) =>
+    HistoryRecord(
+      work: Work(
+        id: id,
+        title: 'h$id',
+        age: age,
+        tags: [for (final t in tags) Tag(id: 1, name: t)],
+      ),
+      lastPlayedTime: DateTime(2026),
+      totalListenedMs: ms,
+    );
 
 Future<ProviderContainer> _pump(
   WidgetTester tester,
@@ -129,5 +142,22 @@ void main() {
       c.read(searchRequestProvider),
       const SourceFilter(SourceFilterKind.tag, 'x'),
     );
+  });
+
+  testWidgets('all-ages mode hides mature-only taste and row works', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _rec(1, tags: ['x']),
+      _rec(2, tags: ['x']),
+      _rec(3, tags: ['x']),
+      _rec(4, tags: ['y'], age: 'adult', ms: 99999),
+      _rec(5, tags: ['y'], age: 'adult', ms: 99999),
+      _rec(6, tags: ['y'], age: 'adult', ms: 99999),
+    ]);
+    expect(find.text('More x'), findsOneWidget);
+    expect(find.text('More y'), findsNothing);
+    expect(find.text('Fresh work'), findsWidgets);
+    expect(find.text('Mature work'), findsNothing);
   });
 }
