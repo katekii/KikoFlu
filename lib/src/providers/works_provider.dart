@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:equatable/equatable.dart';
 
+import '../models/user.dart';
 import '../models/work.dart';
 import '../services/kikoeru_api_service.dart';
 import '../services/log_service.dart';
@@ -240,8 +241,8 @@ class WorksNotifier extends StateNotifier<WorksState> {
         );
       } else if (mode == DisplayMode.recommended) {
         final currentUser = _ref.read(authProvider).currentUser;
-        final recommenderUuid = currentUser?.recommenderUuid ??
-            '766cc58d-7f1e-4958-9a93-913400f378dc';
+        final recommenderUuid =
+            currentUser?.recommenderUuid ?? defaultRecommenderUuid;
 
         response = await _apiService.getRecommendedWorks(
           recommenderUuid: recommenderUuid,

@@ -2,6 +2,9 @@ import 'package:hive/hive.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:equatable/equatable.dart';
 
+/// Public recommender used when the account has none of its own.
+const defaultRecommenderUuid = '766cc58d-7f1e-4958-9a93-913400f378dc';
+
 @HiveType(typeId: 0)
 @JsonSerializable()
 class User extends Equatable {

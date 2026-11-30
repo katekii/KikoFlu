@@ -48,32 +48,37 @@ class KikoeruConnector implements SourceConnector {
             sort: query.sort,
             subtitle: query.subtitlesOnly ? 1 : null,
           );
-    final works = (data['works'] as List? ?? []).whereType<Map>().map((item) {
-      final work = Work.fromJson(Map<String, dynamic>.from(item));
-      final editions = item['language_editions'] as List?;
-      String? language = item['audio_language'] as String?;
-      if (language == null && editions?.length == 1) {
-        language = (editions!.single as Map?)?['lang'] as String?;
-      }
-      return SourceWork(
-        identity: SourceIdentity(id, scope, '${work.id}'),
-        title: work.title,
-        pageUrl: '$host/work/${work.id}',
-        artworkUrl: work.getCoverImageUrl(host, token: token),
-        creator: work.name,
-        age: work.age,
-        language: language,
-        release: work.release,
-        catalogCode: work.sourceId,
-        legacyWork: work,
-      );
-    }).toList();
+    final works = (data['works'] as List? ?? [])
+        .whereType<Map>()
+        .map(kikoeruSourceWork)
+        .toList();
     final totalPages = (data['pagination'] as Map?)?['totalPages'] as num?;
     return SourcePage(
       works,
       nextCursor: totalPages != null
           ? (page < totalPages ? '${page + 1}' : null)
           : (works.length == 40 ? '${page + 1}' : null),
+    );
+  }
+
+  SourceWork kikoeruSourceWork(Map item) {
+    final work = Work.fromJson(Map<String, dynamic>.from(item));
+    final editions = item['language_editions'] as List?;
+    String? language = item['audio_language'] as String?;
+    if (language == null && editions?.length == 1) {
+      language = (editions!.single as Map?)?['lang'] as String?;
+    }
+    return SourceWork(
+      identity: SourceIdentity(id, scope, '${work.id}'),
+      title: work.title,
+      pageUrl: '$host/work/${work.id}',
+      artworkUrl: work.getCoverImageUrl(host, token: token),
+      creator: work.name,
+      age: work.age,
+      language: language,
+      release: work.release,
+      catalogCode: work.sourceId,
+      legacyWork: work,
     );
   }
 
