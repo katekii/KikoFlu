@@ -1377,5 +1377,10 @@
   "transcriptionBase": "Base multilingual (about 142 MB)",
   "sourceOpenPlayer": "Open player",
   "sourcePublishedFiles": "Files published by this source. Some pages provide one combined recording.",
-  "sourceHistoryUnavailable": "This history entry can no longer be opened."
+  "sourceHistoryUnavailable": "This history entry can no longer be opened.",
+  "sourceSkippedFilter": "{name} skipped: filter not supported",
+  "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
+  "sourceFiltersCount": "Filters ({count})",
+  "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
+  "sourceFilterAdd": "Add a filter"
 }

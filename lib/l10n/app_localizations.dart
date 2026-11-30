@@ -8251,6 +8251,24 @@ abstract class S {
   /// In en, this message translates to:
   /// **'This history entry can no longer be opened.'**
   String get sourceHistoryUnavailable;
+
+  /// No description provided for @sourceSkippedFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} skipped: filter not supported'**
+  String sourceSkippedFilter(String name);
+
+  /// No description provided for @sourceFiltersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters ({count})'**
+  String sourceFiltersCount(int count);
+
+  /// No description provided for @sourceFilterAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a filter'**
+  String get sourceFilterAdd;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -1282,5 +1282,10 @@
   "aiDownload": "Unduh",
   "aiModelInstalledWithSize": "Terinstal: {name} ({size})",
   "aiStorageUsed": "Penyimpanan Digunakan",
-  "sourceHistoryUnavailable": "This history entry can no longer be opened."
+  "sourceHistoryUnavailable": "This history entry can no longer be opened.",
+  "sourceSkippedFilter": "{name} skipped: filter not supported",
+  "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
+  "sourceFiltersCount": "Filters ({count})",
+  "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
+  "sourceFilterAdd": "Add a filter"
 }

@@ -4623,4 +4623,17 @@ class SId extends S {
   @override
   String get sourceHistoryUnavailable =>
       'This history entry can no longer be opened.';
+
+  @override
+  String sourceSkippedFilter(String name) {
+    return '$name skipped: filter not supported';
+  }
+
+  @override
+  String sourceFiltersCount(int count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String get sourceFilterAdd => 'Add a filter';
 }

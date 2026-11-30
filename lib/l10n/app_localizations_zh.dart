@@ -4453,6 +4453,19 @@ class SZh extends S {
   @override
   String get sourceHistoryUnavailable =>
       'This history entry can no longer be opened.';
+
+  @override
+  String sourceSkippedFilter(String name) {
+    return '$name skipped: filter not supported';
+  }
+
+  @override
+  String sourceFiltersCount(int count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String get sourceFilterAdd => 'Add a filter';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -8907,4 +8920,17 @@ class SZhHant extends SZh {
   @override
   String get sourceHistoryUnavailable =>
       'This history entry can no longer be opened.';
+
+  @override
+  String sourceSkippedFilter(String name) {
+    return '$name skipped: filter not supported';
+  }
+
+  @override
+  String sourceFiltersCount(int count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String get sourceFilterAdd => 'Add a filter';
 }

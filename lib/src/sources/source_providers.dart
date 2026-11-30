@@ -103,6 +103,33 @@ final sourceSelectionProvider =
     StateNotifierProvider<SourceSelectionNotifier, SourceSelection>(
       (ref) => SourceSelectionNotifier(),
     );
+final sourceFiltersProvider = StateProvider<List<SourceFilter>>(
+  (_) => const [],
+);
+final sourceOrderingProvider =
+    StateProvider<({String? order, String? sort, bool subtitlesOnly})>(
+      (_) => (order: null, sort: null, subtitlesOnly: false),
+    );
+
+/// Names the add-filter field suggests, most used first. A failed load
+/// (logged out, offline) leaves the field free-typed.
+final sourceSuggestionsProvider =
+    FutureProvider.family<List<String>, SourceFilterKind>((ref, kind) async {
+      final api = ref.read(kikoeruApiServiceProvider);
+      final data = switch (kind) {
+        SourceFilterKind.tag => await api.getAllTags(),
+        SourceFilterKind.va => await api.getAllVas(),
+        SourceFilterKind.circle => await api.getAllCircles(),
+      };
+      num count(Map m) => (m['count'] is num ? m['count'] : 0) as num;
+      final items = data.whereType<Map>().toList()
+        ..sort((a, b) => count(b).compareTo(count(a)));
+      return [
+        for (final item in items)
+          if ('${item['name'] ?? item['title'] ?? ''}'.isNotEmpty)
+            '${item['name'] ?? item['title']}',
+      ];
+    });
 final sourceSearchProvider = StateProvider<String>((ref) {
   ref.watch(audienceProvider.select((state) => state.mode));
   return '';
@@ -138,12 +165,17 @@ final sourceCatalogProvider =
     StateNotifierProvider.autoDispose<CatalogNotifier, CatalogState>((ref) {
       final selection = ref.watch(sourceSelectionProvider);
       final mode = ref.watch(audienceProvider.select((s) => s.mode));
+      final ordering = ref.watch(sourceOrderingProvider);
       return CatalogNotifier(
         ref.watch(sourceConnectorsProvider),
         SourceQuery(
           mode: mode,
           text: ref.watch(sourceSearchProvider),
           language: selection.language,
+          filters: ref.watch(sourceFiltersProvider),
+          order: ordering.order,
+          sort: ordering.sort,
+          subtitlesOnly: ordering.subtitlesOnly,
         ),
         selection.ready ? selection.enabled : {},
       );

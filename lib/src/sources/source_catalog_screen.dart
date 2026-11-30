@@ -2,13 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
-import '../screens/search_screen.dart';
 import '../screens/work_detail_screen.dart';
 import '../widgets/listening_artwork.dart';
 import '../widgets/content_access_gate.dart';
 import 'source_models.dart';
 import 'source_providers.dart';
 import 'source_detail_screen.dart';
+import 'source_filter_bar.dart';
 
 class SourceCatalogScreen extends ConsumerStatefulWidget {
   const SourceCatalogScreen({
@@ -122,19 +122,12 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () => _open(
-                        const Scaffold(body: SafeArea(child: SearchScreen())),
-                      ),
-                      child: Text(s.sourceAdvancedSearch),
-                    ),
-                  ],
-                ),
+                const SourceFilterBar(),
+                for (final id in catalog.skippedSources)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(s.sourceSkippedFilter(sourceNames[id] ?? id)),
+                  ),
                 for (final entry in catalog.sources.entries.where(
                   (e) => e.value.error != null,
                 ))

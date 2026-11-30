@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kikoeru_flutter/l10n/app_localizations.dart';
+import 'package:kikoeru_flutter/src/models/sort_options.dart';
 import 'package:kikoeru_flutter/src/sources/source_models.dart';
 import 'package:kikoeru_flutter/src/sources/source_connector.dart';
 import 'package:kikoeru_flutter/src/sources/source_providers.dart';
@@ -124,5 +125,97 @@ void main() {
     final selection = container.read(sourceSelectionProvider);
     expect(selection.ready, isTrue);
     expect(selection.language, isNull);
+  });
+
+  Future<ProviderContainer> pumpFilters(
+    WidgetTester tester, {
+    List<SourceFilter> filters = const [],
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        sourceConnectorsProvider.overrideWithValue(<SourceConnector>[
+          FakeSource(
+            'kikoeru',
+            (_) async => const SourcePage([]),
+            supportedFilters: {SourceFilterKind.tag},
+            supportsOrdering: true,
+          ),
+          FakeSource('asmr18', (_) async => const SourcePage([])),
+        ]),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(sourceFiltersProvider.notifier).state = filters;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          home: Scaffold(body: SourceCatalogScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('adding tag filter shows skipped note', (tester) async {
+    await pumpFilters(
+      tester,
+      filters: const [SourceFilter(SourceFilterKind.tag, 'x')],
+    );
+    expect(find.textContaining('ASMR18'), findsWidgets);
+    expect(find.textContaining('skipped'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, 'Tag: x'), findsOneWidget);
+    expect(find.text('Kikoeru filters and advanced search'), findsNothing);
+  });
+
+  testWidgets('filter field adds free text, rejects empty, chip deletes', (
+    tester,
+  ) async {
+    final container = await pumpFilters(tester);
+    final field = find.widgetWithText(TextField, 'Add a filter');
+    await tester.enterText(field, r' $ ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(container.read(sourceFiltersProvider), isEmpty);
+    await tester.enterText(field, 'rain');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(container.read(sourceFiltersProvider), [
+      const SourceFilter(SourceFilterKind.tag, 'rain'),
+    ]);
+    await tester.tap(find.descendant(of: find.byType(InputChip), matching: find.byType(Icon)));
+    await tester.pumpAndSettle();
+    expect(container.read(sourceFiltersProvider), isEmpty);
+  });
+
+  testWidgets('ordering controls follow enabled sources', (tester) async {
+    final container = await pumpFilters(tester);
+    expect(find.byType(DropdownButton<SortOrder?>), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Has Subtitle'));
+    await tester.pumpAndSettle();
+    expect(container.read(sourceOrderingProvider).subtitlesOnly, isTrue);
+    await tester.tap(find.widgetWithText(FilterChip, 'ASMR.one / Kikoeru'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DropdownButton<SortOrder?>), findsNothing);
+  });
+
+  testWidgets('narrow width collapses behind Filters (n) button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpFilters(
+      tester,
+      filters: const [SourceFilter(SourceFilterKind.tag, 'x')],
+    );
+    expect(find.byType(InputChip), findsNothing);
+    await tester.tap(find.text('Filters (1)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsOneWidget);
   });
 }
