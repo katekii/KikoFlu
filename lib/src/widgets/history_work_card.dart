@@ -510,6 +510,8 @@ class HistoryWorkCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
+            // Source works (negative ids) must never reach Kikoeru APIs.
+            if (work.id >= 0) ...[
             ListTile(
               leading: Icon(Icons.playlist_play, color: Theme.of(context).colorScheme.primary),
               title: Text(s.playNext),
@@ -522,6 +524,7 @@ class HistoryWorkCard extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.pop(ctx, {'action': 'add_to_playlist'}),
             ),
+            ],
             ListTile(
               leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
               title: Text(s.deleteRecord, style: TextStyle(color: Theme.of(context).colorScheme.error)),

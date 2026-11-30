@@ -15,6 +15,7 @@ import 'package:kikoeru_flutter/src/sources/source_detail_screen.dart';
 import 'package:kikoeru_flutter/src/sources/source_library.dart';
 import 'package:kikoeru_flutter/src/sources/source_providers.dart';
 import 'package:kikoeru_flutter/src/widgets/content_access_gate.dart';
+import 'package:kikoeru_flutter/src/widgets/history_work_card.dart';
 import 'package:kikoeru_flutter/src/widgets/listening_work_card.dart';
 import 'package:kikoeru_flutter/src/models/history_record.dart';
 import 'package:kikoeru_flutter/src/services/history_database.dart';
@@ -119,7 +120,11 @@ class _Audience extends AudienceNotifier {
   }
 }
 
-Future<void> _pumpCard(WidgetTester tester, {SourceWork? sourceWork}) async {
+Future<void> _pumpCard(
+  WidgetTester tester, {
+  SourceWork? sourceWork,
+  Widget? card,
+}) async {
   SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(
     ProviderScope(
@@ -144,10 +149,11 @@ Future<void> _pumpCard(WidgetTester tester, {SourceWork? sourceWork}) async {
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: 175,
-              child: ListeningWorkCard(
-                work: sourceWorkToHistoryWork(_work),
-                sourceWork: sourceWork,
-              ),
+              child: card ??
+                  ListeningWorkCard(
+                    work: sourceWorkToHistoryWork(_work),
+                    sourceWork: sourceWork,
+                  ),
             ),
           ),
         ),
@@ -155,24 +161,57 @@ Future<void> _pumpCard(WidgetTester tester, {SourceWork? sourceWork}) async {
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<void> _tapCard(WidgetTester tester, {SourceWork? sourceWork}) async {
+  await _pumpCard(tester, sourceWork: sourceWork);
   await tester.tap(find.byType(ListeningWorkCard));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+Widget _historyCard() => HistoryWorkCard(
+  record: HistoryRecord(
+    work: sourceWorkToHistoryWork(_work),
+    lastPlayedTime: DateTime.fromMillisecondsSinceEpoch(1000),
+    sourceWork: _work,
+  ),
+);
+
 void cardTests() {
   testWidgets('negative-id history card opens SourceDetailScreen',
       (tester) async {
-    await _pumpCard(tester, sourceWork: _work);
+    await _tapCard(tester, sourceWork: _work);
     expect(find.byType(SourceDetailScreen), findsOneWidget);
     expect(find.byType(WorkDetailScreen), findsNothing);
   });
 
   testWidgets('negative-id card without source work shows a notice',
       (tester) async {
-    await _pumpCard(tester);
+    await _tapCard(tester);
     expect(find.byType(SourceDetailScreen), findsNothing);
     expect(find.byType(WorkDetailScreen), findsNothing);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('source HistoryWorkCard tap opens SourceDetailScreen',
+      (tester) async {
+    await _pumpCard(tester, card: _historyCard());
+    await tester.tap(find.byType(HistoryWorkCard));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SourceDetailScreen), findsOneWidget);
+    expect(find.byType(WorkDetailScreen), findsNothing);
+  });
+
+  testWidgets('source HistoryWorkCard menu offers only Delete record',
+      (tester) async {
+    await _pumpCard(tester, card: _historyCard());
+    await tester.longPress(find.byType(HistoryWorkCard));
+    await tester.pumpAndSettle();
+    final s = S.of(tester.element(find.byType(Scaffold).first));
+    expect(find.text(s.deleteRecord), findsOneWidget);
+    expect(find.text(s.playNext), findsNothing);
+    expect(find.text(s.addToPlaylist), findsNothing);
   });
 }
