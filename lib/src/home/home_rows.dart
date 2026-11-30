@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/history_provider.dart';
 import '../services/audience_policy.dart';
 import '../services/kikoeru_api_service.dart';
+import '../services/log_service.dart';
 import '../sources/kikoeru_connector.dart';
 import '../sources/source_catalog.dart';
 import '../sources/source_history.dart';
@@ -12,9 +13,12 @@ import '../sources/source_models.dart';
 import '../sources/source_providers.dart';
 import 'taste_profile.dart';
 
-Set<int> _playedIds(Ref ref) => {
-  for (final r in ref.read(historyProvider).records) r.work.id,
-};
+/// Watches only the loading flag so rows rebuild once history has loaded,
+/// not on every play.
+Set<int> _playedIds(Ref ref) {
+  ref.watch(historyProvider.select((s) => s.isLoading));
+  return {for (final r in ref.read(historyProvider).records) r.work.id};
+}
 
 /// One page per row; `null` filter is the "New" feed. Cached for the session
 /// (keepAlive); [refreshHome] or a mode/source change rebuilds it.
@@ -25,13 +29,13 @@ final homeRowProvider =
   final selection = ref.watch(sourceSelectionProvider);
   final connectors = ref.watch(sourceConnectorsProvider);
   if (!selection.ready) return const [];
+  final played = _playedIds(ref);
   final catalog = SourceCatalog(connectors);
   try {
     await catalog.reset(
       SourceQuery(mode: mode, filters: [if (filter != null) filter]),
       selection.enabled,
     );
-    final played = _playedIds(ref);
     return [
       for (final w in catalog.state.visibleWorks)
         if (!played.contains(w.legacyWork?.id) &&
@@ -48,23 +52,26 @@ final recommendedRowProvider = FutureProvider<List<SourceWork>>((ref) async {
   final mode = ref.watch(audienceProvider.select((s) => s.mode));
   final auth = ref.watch(authProvider);
   final connectors = ref.watch(sourceConnectorsProvider);
-  if (!auth.isLoggedIn) return const [];
+  final enabled = ref.watch(sourceSelectionProvider.select((s) => s.enabled));
+  final api = ref.read(kikoeruApiServiceProvider);
+  final played = _playedIds(ref);
+  if (!auth.isLoggedIn || !enabled.contains('kikoeru')) return const [];
   try {
     final kikoeru = connectors.whereType<KikoeruConnector>().firstOrNull;
     if (kikoeru == null) return const [];
-    final data = await ref.read(kikoeruApiServiceProvider).getRecommendedWorks(
+    final data = await api.getRecommendedWorks(
       recommenderUuid:
           auth.currentUser?.recommenderUuid ?? defaultRecommenderUuid,
       pageSize: 20,
     );
-    final played = _playedIds(ref);
     return [
       for (final item in (data['works'] as List? ?? []).whereType<Map>())
         kikoeru.kikoeruSourceWork(item),
     ].where((w) =>
         AudiencePolicy.allows(w.age, mode) &&
         !played.contains(w.legacyWork?.id)).toList();
-  } catch (_) {
+  } catch (e) {
+    LogService.instance.warning('Recommended row failed: $e', tag: 'home');
     return const [];
   }
 });

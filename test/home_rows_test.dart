@@ -8,6 +8,8 @@ import 'package:kikoeru_flutter/src/providers/audience_provider.dart';
 import 'package:kikoeru_flutter/src/providers/auth_provider.dart';
 import 'package:kikoeru_flutter/src/providers/history_provider.dart';
 import 'package:kikoeru_flutter/src/services/audience_mode_store.dart';
+import 'package:kikoeru_flutter/src/services/kikoeru_api_service.dart';
+import 'package:kikoeru_flutter/src/sources/kikoeru_connector.dart';
 import 'package:kikoeru_flutter/src/sources/source_connector.dart';
 import 'package:kikoeru_flutter/src/sources/source_history.dart';
 import 'package:kikoeru_flutter/src/sources/source_models.dart';
@@ -20,15 +22,32 @@ class _Store extends AudienceModeStore {
 }
 
 class _History extends StateNotifier<HistoryState> implements HistoryNotifier {
-  _History(List<HistoryRecord> r) : super(HistoryState(records: r));
+  _History(List<HistoryRecord> r, {bool loading = false})
+    : super(HistoryState(records: r, isLoading: loading));
+  void loaded(List<HistoryRecord> r) =>
+      state = HistoryState(records: r, isLoading: false);
   @override
   dynamic noSuchMethod(Invocation i) => null;
 }
 
 class _Auth extends StateNotifier<AuthState> implements AuthNotifier {
-  _Auth() : super(const AuthState());
+  _Auth({bool loggedIn = false}) : super(AuthState(isLoggedIn: loggedIn));
   @override
   dynamic noSuchMethod(Invocation i) => null;
+}
+
+class _Api extends KikoeruApiService {
+  _Api(this.fetch);
+  final Future<Map<String, dynamic>> Function() fetch;
+  @override
+  Future<Map<String, dynamic>> getRecommendedWorks({
+    required String recommenderUuid,
+    int page = 1,
+    int pageSize = 20,
+    String? keyword,
+    int? subtitle,
+    List<String>? withPlaylistStatus,
+  }) => fetch();
 }
 
 class _Source implements SourceConnector {
@@ -59,6 +78,9 @@ SourceWork _work(String id, String age) => SourceWork(
 Future<ProviderContainer> _container(
   List<SourceConnector> sources, {
   List<HistoryRecord> history = const [],
+  _History? historyNotifier,
+  KikoeruApiService? api,
+  bool loggedIn = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final audience = AudienceNotifier(
@@ -69,8 +91,9 @@ Future<ProviderContainer> _container(
     overrides: [
       sourceConnectorsProvider.overrideWithValue(sources),
       audienceProvider.overrideWith((_) => audience),
-      historyProvider.overrideWith((_) => _History(history)),
-      authProvider.overrideWith((_) => _Auth()),
+      historyProvider.overrideWith((_) => historyNotifier ?? _History(history)),
+      authProvider.overrideWith((_) => _Auth(loggedIn: loggedIn)),
+      if (api != null) kikoeruApiServiceProvider.overrideWithValue(api),
     ],
   );
   addTearDown(c.dispose);
@@ -112,6 +135,48 @@ void main() {
     expect((await c.read(homeRowProvider(null).future)).length, 1);
     await c.read(audienceProvider.notifier).setMode(AudienceMode.r18);
     expect((await c.read(homeRowProvider(null).future)).length, 2);
+  });
+
+  test('row rebuilds once history finishes loading', () async {
+    final played = _work('1', 'general');
+    final history = _History(const [], loading: true);
+    final c = await _container([
+      _Source('asmr18', () async => SourcePage([played, _work('2', 'general')])),
+    ], historyNotifier: history);
+    expect((await c.read(homeRowProvider(null).future)).length, 2);
+    history.loaded([
+      HistoryRecord(
+        work: Work(id: syntheticWorkId(played.identity.key), title: 't1'),
+        lastPlayedTime: DateTime(2026),
+      ),
+    ]);
+    expect((await c.read(homeRowProvider(null).future)).map((w) => w.identity.id), ['2']);
+  });
+
+  Map<String, dynamic> item(int id, String age) => {
+    'id': id,
+    'title': 't$id',
+    'name': 'c',
+    'age': age,
+  };
+
+  Future<ProviderContainer> recommended(_Api api) => _container(
+    [KikoeruConnector(api, host: 'https://x', account: 'a', connected: true)],
+    loggedIn: true,
+    api: api,
+  );
+
+  test('recommended keeps only allowed works', () async {
+    final c = await recommended(
+      _Api(() async => {'works': [item(1, 'general'), item(2, 'r18')]}),
+    );
+    final row = await c.read(recommendedRowProvider.future);
+    expect(row.map((w) => w.identity.id), ['1']);
+  });
+
+  test('recommended is empty when the API throws', () async {
+    final c = await recommended(_Api(() async => throw Exception('down')));
+    expect(await c.read(recommendedRowProvider.future), isEmpty);
   });
 
   test('recommended empty when logged out', () async {
