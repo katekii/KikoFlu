@@ -19,6 +19,7 @@ import 'package:kikoeru_flutter/src/sources/source_library.dart';
 import 'package:kikoeru_flutter/src/sources/source_models.dart';
 import 'package:kikoeru_flutter/src/sources/source_providers.dart';
 import 'package:kikoeru_flutter/src/widgets/content_access_gate.dart';
+import 'package:kikoeru_flutter/src/widgets/translation_toggle_button.dart';
 
 class _Source implements SourceConnector {
   _Source(this.id, this.result);
@@ -95,6 +96,54 @@ class _Audio extends StateNotifier<AudioPlayerState>
 }
 
 void main() {
+  for (final shown in [true, false]) {
+    testWidgets('translate button follows the setting ($shown)', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'work_detail_display_translate_button': shown,
+      });
+      const work = SourceWork(
+        identity: SourceIdentity('asmr18', 'https://asmr18.fans', '/t/'),
+        title: 'Rain',
+        pageUrl: 'https://asmr18.fans/t/',
+        age: 'general',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            audienceProvider.overrideWith((_) => _Audience()),
+            sourceConnectorsProvider.overrideWithValue([
+              _Source('asmr18', Future.value(const SourceDetails(work, []))),
+            ]),
+            sourceLibraryProvider.overrideWith(
+              (_) async => _Library(Directory.systemTemp),
+            ),
+            currentTrackProvider.overrideWith((_) => Stream.value(null)),
+            lyricAutoLoaderProvider.overrideWith((_) {}),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: S.localizationsDelegates,
+            supportedLocales: S.supportedLocales,
+            builder: (_, child) => AudienceScope(
+              state: const AudienceState(ready: true),
+              child: child!,
+            ),
+            home: const SourceDetailScreen(
+              work: work,
+              saved: SourceDetails(work, []),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(InlineTranslationButton),
+        shown ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
   testWidgets('play writes history first and tags tracks with synthetic id', (
     tester,
   ) async {

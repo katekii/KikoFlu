@@ -7,6 +7,7 @@ import '../models/audio_track.dart';
 import '../providers/audio_provider.dart';
 import '../providers/audience_provider.dart';
 import '../providers/history_provider.dart';
+import '../providers/work_detail_display_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../widgets/content_access_gate.dart';
 import '../widgets/audience_mode_control.dart';
@@ -471,6 +472,9 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                         showTranslation: showTranslation,
                         isTranslating: isTranslating,
                         onTranslate: () => toggleTitleTranslation(work.title),
+                        showTranslateButton: ref
+                            .watch(workDetailDisplayProvider)
+                            .showTranslateButton,
                         showExternalLink: true,
                         onOpenExternalLink: () => launchUrl(
                           Uri.parse(work.pageUrl),
