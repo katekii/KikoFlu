@@ -4466,6 +4466,25 @@ class SZh extends S {
 
   @override
   String get sourceFilterAdd => 'Add a filter';
+
+  @override
+  String get homeRecommended => '为你推荐';
+
+  @override
+  String homeMoreTag(String name) {
+    return '更多$name';
+  }
+
+  @override
+  String homeMoreFrom(String name) {
+    return '更多来自$name';
+  }
+
+  @override
+  String get homeNew => '最新';
+
+  @override
+  String get homeSeeAll => '查看全部';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -8933,4 +8952,23 @@ class SZhHant extends SZh {
 
   @override
   String get sourceFilterAdd => 'Add a filter';
+
+  @override
+  String get homeRecommended => '為你推薦';
+
+  @override
+  String homeMoreTag(String name) {
+    return '更多$name';
+  }
+
+  @override
+  String homeMoreFrom(String name) {
+    return '更多來自$name';
+  }
+
+  @override
+  String get homeNew => '最新';
+
+  @override
+  String get homeSeeAll => '查看全部';
 }

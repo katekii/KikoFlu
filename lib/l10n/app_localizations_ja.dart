@@ -4495,4 +4495,23 @@ class SJa extends S {
 
   @override
   String get sourceFilterAdd => 'Add a filter';
+
+  @override
+  String get homeRecommended => 'あなたへのおすすめ';
+
+  @override
+  String homeMoreTag(String name) {
+    return '$nameをもっと';
+  }
+
+  @override
+  String homeMoreFrom(String name) {
+    return '$nameの他の作品';
+  }
+
+  @override
+  String get homeNew => '新着';
+
+  @override
+  String get homeSeeAll => 'すべて見る';
 }

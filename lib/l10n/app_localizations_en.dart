@@ -4614,4 +4614,23 @@ class SEn extends S {
 
   @override
   String get sourceFilterAdd => 'Add a filter';
+
+  @override
+  String get homeRecommended => 'Recommended for you';
+
+  @override
+  String homeMoreTag(String name) {
+    return 'More $name';
+  }
+
+  @override
+  String homeMoreFrom(String name) {
+    return 'More from $name';
+  }
+
+  @override
+  String get homeNew => 'New';
+
+  @override
+  String get homeSeeAll => 'See all';
 }

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/history_provider.dart';
-import '../sources/source_catalog_screen.dart';
+import '../home/home_row.dart';
+import '../home/home_rows.dart';
+import '../sources/source_models.dart';
 import '../widgets/content_access_gate.dart';
 import '../widgets/listening_work_card.dart';
 import 'login_screen.dart';
@@ -23,13 +25,19 @@ class ListeningHomeScreen extends ConsumerWidget {
     void open(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
-    return SourceCatalogScreen(
-      showSearch: false,
-      header: [
+    final taste = ref.watch(homeTasteProvider);
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
+            IconButton(
+              tooltip: s.refresh,
+              icon: const Icon(Icons.refresh),
+              onPressed: () => refreshHome(ref),
+            ),
             if (!auth.isLoggedIn)
               ActionChip(
                 avatar: const Icon(Icons.login, size: 18),
@@ -40,7 +48,7 @@ class ListeningHomeScreen extends ConsumerWidget {
         ),
         if (history.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
               s.listeningContinue,
               style: Theme.of(context).textTheme.headlineSmall,
@@ -62,13 +70,19 @@ class ListeningHomeScreen extends ConsumerWidget {
             ),
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Text(
-            s.listeningDiscover,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+        HomeRow(
+          title: s.homeRecommended,
+          works: ref.watch(recommendedRowProvider),
         ),
+        for (final f in taste)
+          HomeRow(
+            title: f.kind == SourceFilterKind.tag
+                ? s.homeMoreTag(f.value)
+                : s.homeMoreFrom(f.value),
+            works: ref.watch(homeRowProvider(f)),
+            seeAll: f,
+          ),
+        HomeRow(title: s.homeNew, works: ref.watch(homeRowProvider(null))),
       ],
     );
   }

@@ -1287,5 +1287,12 @@
   "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
   "sourceFiltersCount": "Filters ({count})",
   "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
-  "sourceFilterAdd": "Add a filter"
+  "sourceFilterAdd": "Add a filter",
+  "homeRecommended": "Direkomendasikan untuk Anda",
+  "homeMoreTag": "Lainnya: {name}",
+  "@homeMoreTag": {"placeholders": {"name": {"type": "String"}}},
+  "homeMoreFrom": "Lainnya dari {name}",
+  "@homeMoreFrom": {"placeholders": {"name": {"type": "String"}}},
+  "homeNew": "Baru",
+  "homeSeeAll": "Lihat semua"
 }

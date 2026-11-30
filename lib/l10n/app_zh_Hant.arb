@@ -1362,5 +1362,12 @@
   "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
   "sourceFiltersCount": "Filters ({count})",
   "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
-  "sourceFilterAdd": "Add a filter"
+  "sourceFilterAdd": "Add a filter",
+  "homeRecommended": "為你推薦",
+  "homeMoreTag": "更多{name}",
+  "@homeMoreTag": {"placeholders": {"name": {"type": "String"}}},
+  "homeMoreFrom": "更多來自{name}",
+  "@homeMoreFrom": {"placeholders": {"name": {"type": "String"}}},
+  "homeNew": "最新",
+  "homeSeeAll": "查看全部"
 }

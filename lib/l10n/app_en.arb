@@ -1382,5 +1382,12 @@
   "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
   "sourceFiltersCount": "Filters ({count})",
   "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
-  "sourceFilterAdd": "Add a filter"
+  "sourceFilterAdd": "Add a filter",
+  "homeRecommended": "Recommended for you",
+  "homeMoreTag": "More {name}",
+  "@homeMoreTag": {"placeholders": {"name": {"type": "String"}}},
+  "homeMoreFrom": "More from {name}",
+  "@homeMoreFrom": {"placeholders": {"name": {"type": "String"}}},
+  "homeNew": "New",
+  "homeSeeAll": "See all"
 }

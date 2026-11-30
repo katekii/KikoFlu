@@ -1362,5 +1362,12 @@
   "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
   "sourceFiltersCount": "Filters ({count})",
   "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
-  "sourceFilterAdd": "Add a filter"
+  "sourceFilterAdd": "Add a filter",
+  "homeRecommended": "あなたへのおすすめ",
+  "homeMoreTag": "{name}をもっと",
+  "@homeMoreTag": {"placeholders": {"name": {"type": "String"}}},
+  "homeMoreFrom": "{name}の他の作品",
+  "@homeMoreFrom": {"placeholders": {"name": {"type": "String"}}},
+  "homeNew": "新着",
+  "homeSeeAll": "すべて見る"
 }

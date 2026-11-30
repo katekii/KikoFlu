@@ -4636,4 +4636,23 @@ class SId extends S {
 
   @override
   String get sourceFilterAdd => 'Add a filter';
+
+  @override
+  String get homeRecommended => 'Direkomendasikan untuk Anda';
+
+  @override
+  String homeMoreTag(String name) {
+    return 'Lainnya: $name';
+  }
+
+  @override
+  String homeMoreFrom(String name) {
+    return 'Lainnya dari $name';
+  }
+
+  @override
+  String get homeNew => 'Baru';
+
+  @override
+  String get homeSeeAll => 'Lihat semua';
 }

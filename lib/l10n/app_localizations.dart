@@ -8269,6 +8269,36 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Add a filter'**
   String get sourceFilterAdd;
+
+  /// No description provided for @homeRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get homeRecommended;
+
+  /// No description provided for @homeMoreTag.
+  ///
+  /// In en, this message translates to:
+  /// **'More {name}'**
+  String homeMoreTag(String name);
+
+  /// No description provided for @homeMoreFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'More from {name}'**
+  String homeMoreFrom(String name);
+
+  /// No description provided for @homeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get homeNew;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -1362,5 +1362,12 @@
   "@sourceSkippedFilter": {"placeholders": {"name": {"type": "String"}}},
   "sourceFiltersCount": "Filters ({count})",
   "@sourceFiltersCount": {"placeholders": {"count": {"type": "int"}}},
-  "sourceFilterAdd": "Add a filter"
+  "sourceFilterAdd": "Add a filter",
+  "homeRecommended": "Рекомендуем вам",
+  "homeMoreTag": "Ещё: {name}",
+  "@homeMoreTag": {"placeholders": {"name": {"type": "String"}}},
+  "homeMoreFrom": "Ещё от {name}",
+  "@homeMoreFrom": {"placeholders": {"name": {"type": "String"}}},
+  "homeNew": "Новое",
+  "homeSeeAll": "Показать все"
 }

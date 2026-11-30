@@ -4645,4 +4645,23 @@ class SRu extends S {
 
   @override
   String get sourceFilterAdd => 'Add a filter';
+
+  @override
+  String get homeRecommended => 'Рекомендуем вам';
+
+  @override
+  String homeMoreTag(String name) {
+    return 'Ещё: $name';
+  }
+
+  @override
+  String homeMoreFrom(String name) {
+    return 'Ещё от $name';
+  }
+
+  @override
+  String get homeNew => 'Новое';
+
+  @override
+  String get homeSeeAll => 'Показать все';
 }
