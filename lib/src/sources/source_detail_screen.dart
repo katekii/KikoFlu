@@ -409,14 +409,19 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
               final groups = _groups(details, library);
               final work = details.work;
               // onTap overrides the Kikoeru search these chips would otherwise run.
-              Widget chip(String label, MetadataChipTone tone) =>
+              Widget chip(
+                String label,
+                MetadataChipTone tone,
+                SourceFilterKind kind,
+              ) =>
                   MetadataSearchChip(
                     label: label,
                     searchKeyword: label,
                     searchTypeLabel: '',
                     searchParams: const {},
                     chipTone: tone,
-                    onTap: () {},
+                    onTap: () => ref.read(searchRequestProvider.notifier).state =
+                        SourceFilter(kind, label),
                     fontSize: 12,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -481,14 +486,26 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                       chips(s.circleAndVaSection, [
                         for (final name
                             in work.credits['circle'] ?? const <String>[])
-                          chip(name, MetadataChipTone.secondary),
+                          chip(
+                            name,
+                            MetadataChipTone.secondary,
+                            SourceFilterKind.circle,
+                          ),
                         for (final name
                             in work.credits['voice_actors'] ?? const <String>[])
-                          chip(name, MetadataChipTone.tertiary),
+                          chip(
+                            name,
+                            MetadataChipTone.tertiary,
+                            SourceFilterKind.va,
+                          ),
                       ]),
                       chips(s.tagLabel, [
                         for (final tag in work.tags)
-                          chip(tag, MetadataChipTone.secondary),
+                          chip(
+                            tag,
+                            MetadataChipTone.secondary,
+                            SourceFilterKind.tag,
+                          ),
                       ]),
                       WorkReleaseDateSection(release: work.release),
                       FilledButton.icon(

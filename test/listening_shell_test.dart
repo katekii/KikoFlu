@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kikoeru_flutter/src/providers/auth_provider.dart';
+import 'package:kikoeru_flutter/src/providers/history_provider.dart';
+import 'package:kikoeru_flutter/src/providers/works_provider.dart';
+import 'package:kikoeru_flutter/src/screens/main_screen.dart';
+import 'package:kikoeru_flutter/src/sources/source_connector.dart';
+import 'package:kikoeru_flutter/src/sources/source_models.dart';
+import 'package:kikoeru_flutter/src/sources/source_providers.dart';
+import 'source_catalog_test.dart' show FakeSource;
 import 'package:kikoeru_flutter/l10n/app_localizations.dart';
 import 'package:kikoeru_flutter/src/models/audience_mode.dart';
 import 'package:kikoeru_flutter/src/theme/listening_theme.dart';
@@ -91,4 +101,65 @@ void main() {
     expect(find.text('Your Library'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('search request switches to search tab with filter', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = ProviderContainer(
+      overrides: [
+        authProvider.overrideWith((_) => _Auth()),
+        worksProvider.overrideWith((_) => _Works()),
+        historyProvider.overrideWith((_) => _History()),
+        sourceConnectorsProvider.overrideWithValue(<SourceConnector>[
+          FakeSource('kikoeru', (_) async => const SourcePage([])),
+        ]),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          home: const MainScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    container.read(sourceSearchProvider.notifier).state = 'old';
+    const filter = SourceFilter(SourceFilterKind.tag, 'x');
+    container.read(searchRequestProvider.notifier).state = filter;
+    await tester.pumpAndSettle();
+    expect(container.read(sourceFiltersProvider), [filter]);
+    expect(container.read(sourceSearchProvider), '');
+    expect(container.read(searchRequestProvider), isNull);
+    final shell = tester.widget<ListeningShell>(find.byType(ListeningShell));
+    expect(shell.destination, ListeningDestination.search);
+    expect(shell.searchController!.text, '');
+  });
+}
+
+class _Auth extends StateNotifier<AuthState> implements AuthNotifier {
+  _Auth() : super(const AuthState(isLoggedIn: true));
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Works extends StateNotifier<WorksState> implements WorksNotifier {
+  _Works() : super(WorksState());
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _History extends StateNotifier<HistoryState> implements HistoryNotifier {
+  _History() : super(const HistoryState());
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

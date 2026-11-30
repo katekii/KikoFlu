@@ -106,6 +106,8 @@ final sourceSelectionProvider =
 final sourceFiltersProvider = StateProvider<List<SourceFilter>>(
   (_) => const [],
 );
+/// A chip elsewhere asks the shell to open Search with this filter.
+final searchRequestProvider = StateProvider<SourceFilter?>((_) => null);
 final sourceOrderingProvider =
     StateProvider<({String? order, String? sort, bool subtitlesOnly})>(
   (_) => (order: null, sort: null, subtitlesOnly: false),

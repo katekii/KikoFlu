@@ -33,6 +33,8 @@ import '../widgets/work_detail/series_section.dart';
 
 import '../widgets/image_gallery_screen.dart';
 import '../widgets/content_access_gate.dart';
+import '../sources/source_models.dart';
+import '../sources/source_providers.dart';
 
 class WorkDetailScreen extends ConsumerStatefulWidget {
   final Work work;
@@ -59,6 +61,9 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen>
   bool _isUpdatingProgress = false;
   bool _isOpeningFileSelection = false;
   bool _isOpeningProgressDialog = false;
+
+  void _openSearch(SourceFilterKind kind, String value) =>
+      ref.read(searchRequestProvider.notifier).state = SourceFilter(kind, value);
 
   @override
   void initState() {
@@ -1098,6 +1103,7 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen>
                           horizontal: 8, vertical: 4),
                       borderRadius: 6,
                       fontWeight: FontWeight.w500,
+                      onTap: () => _openSearch(SourceFilterKind.circle, work.name!),
                       onLongPress: () => _copyToClipboard(work.name!, S.of(context).circleLabel),
                     ),
                   ),
@@ -1113,6 +1119,7 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen>
                             horizontal: 8, vertical: 4),
                         borderRadius: 6,
                         fontWeight: FontWeight.w500,
+                        onTap: () => _openSearch(SourceFilterKind.va, va.name),
                         onLongPress: () => _copyToClipboard(va.name, S.of(context).vaLabel),
                       ),
                     );
@@ -1171,6 +1178,8 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen>
                                   horizontal: 8, vertical: 4),
                               borderRadius: 6,
                               fontWeight: FontWeight.w500,
+                              onTap: () =>
+                                  _openSearch(SourceFilterKind.tag, tag.name),
                               onLongPress: () => _showTagInfo(tag),
                             ),
                           ),

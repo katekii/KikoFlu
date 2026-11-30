@@ -79,6 +79,15 @@ class _ListeningMainState extends ConsumerState<_ListeningMain> {
         );
       }
     });
+    ref.listen(searchRequestProvider, (_, request) {
+      if (request == null) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() => _destination = ListeningDestination.search);
+      _searchDebounce?.cancel();
+      ref.read(sourceFiltersProvider.notifier).state = [request];
+      ref.read(sourceSearchProvider.notifier).state = '';
+      ref.read(searchRequestProvider.notifier).state = null;
+    });
     final auth = ref.watch(authProvider);
     final audience = ref.watch(audienceProvider);
     final offline =
