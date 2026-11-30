@@ -40,6 +40,8 @@ class _Source implements SourceConnector {
   @override
   bool get supportsOrdering => false;
   @override
+  bool supportsQuery(SourceQuery query) => supportsFilterKinds(this, query);
+  @override
   String get name => id;
   @override
   Future<SourcePage> browse(SourceQuery query, {String? cursor}) async =>

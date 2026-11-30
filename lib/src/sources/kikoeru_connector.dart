@@ -23,6 +23,8 @@ class KikoeruConnector implements SourceConnector {
   Set<SourceFilterKind> get supportedFilters => SourceFilterKind.values.toSet();
   @override
   bool get supportsOrdering => true;
+  @override
+  bool supportsQuery(SourceQuery query) => supportsFilterKinds(this, query);
   String get scope =>
       '${Uri.parse(host.startsWith('http') ? host : 'https://$host').replace(query: '', fragment: '').toString().replaceFirst(RegExp(r'/$'), '')}/account/${Uri.encodeComponent(account)}';
   @override

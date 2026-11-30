@@ -32,6 +32,8 @@ class FakeSource implements SourceConnector {
   @override
   final bool supportsOrdering;
   @override
+  bool supportsQuery(SourceQuery query) => supportsFilterKinds(this, query);
+  @override
   String get name => id;
   final Future<SourcePage> Function(String?) fetch;
   @override

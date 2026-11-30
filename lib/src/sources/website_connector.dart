@@ -6,8 +6,8 @@ import '../models/audience_mode.dart';
 import 'source_connector.dart';
 import 'source_models.dart';
 
-typedef SourceFetch =
-    Future<String> Function(Uri uri, Map<String, String> headers);
+typedef SourceFetch = Future<String> Function(
+    Uri uri, Map<String, String> headers);
 
 class WebsiteConnector implements SourceConnector {
   WebsiteConnector._(this.id, this.name, this.base, SourceFetch? fetch) {
@@ -21,15 +21,43 @@ class WebsiteConnector implements SourceConnector {
         fetch,
       );
   factory WebsiteConnector.asmr18({SourceFetch? fetch}) => WebsiteConnector._(
-    'asmr18',
-    'ASMR18',
-    Uri.parse('https://asmr18.fans/'),
-    fetch,
-  );
+        'asmr18',
+        'ASMR18',
+        Uri.parse('https://asmr18.fans/'),
+        fetch,
+      );
   @override
-  Set<SourceFilterKind> get supportedFilters => const {};
+  Set<SourceFilterKind> get supportedFilters => id == 'asmr18'
+      ? const {SourceFilterKind.tag, SourceFilterKind.va}
+      : const {};
   @override
   bool get supportsOrdering => false;
+
+  /// The site's archive pages hold one genre or voice actor and ignore `?s=`,
+  /// so only a single filter without search text can be applied.
+  @override
+  bool supportsQuery(SourceQuery query) =>
+      supportsFilterKinds(this, query) &&
+      (query.filters.isEmpty ||
+          (query.filters.length == 1 && query.text.trim().isEmpty));
+
+  static const _archives = {
+    SourceFilterKind.tag: '/genre/',
+    SourceFilterKind.va: '/cv/',
+  };
+  final _taxonomies = <SourceFilterKind, Map<String, Uri>>{};
+
+  /// The archive page for [filter], from the site's own index (slugs aren't
+  /// derivable from names reliably). Null when the site has no such entry.
+  Future<Uri?> _archive(SourceFilter filter) async {
+    final index = base.resolve(_archives[filter.kind]!);
+    final names = _taxonomies[filter.kind] ??= WebsiteParser.taxonomy(
+      await _fetch(index, _headers(index)),
+      index,
+    );
+    return names[WebsiteParser.taxonomyKey(filter.value)];
+  }
+
   @override
   final String id;
   @override
@@ -45,10 +73,10 @@ class WebsiteConnector implements SourceConnector {
     ),
   );
   Map<String, String> _headers(Uri uri) => {
-    'Referer': base.toString(),
-    'User-Agent': 'KikoFlu/3.8 (+Flutter; source client)',
-    'Accept': 'text/html',
-  };
+        'Referer': base.toString(),
+        'User-Agent': 'KikoFlu/3.8 (+Flutter; source client)',
+        'Accept': 'text/html',
+      };
   Future<String> _http(Uri uri, Map<String, String> headers) async {
     final result = await _dio.get<String>(
       uri.toString(),
@@ -69,10 +97,17 @@ class WebsiteConnector implements SourceConnector {
     if (cursor != null) {
       uri = Uri.parse(cursor);
       if (!_owns(uri)) throw const SourceException('Invalid source page');
-      categoryScoped =
-          _generalCategory != null &&
+      categoryScoped = _generalCategory != null &&
           uri.path.startsWith(_generalCategory!.path) &&
           !uri.queryParameters.containsKey('s');
+    } else if (query.filters.isNotEmpty) {
+      if (!supportsQuery(query)) {
+        throw const SourceException('This source cannot apply these filters');
+      }
+      final archive = await _archive(query.filters.single);
+      if (archive == null) return const SourcePage([]);
+      // Archives aren't category-scoped; item ratings decide, as for search.
+      uri = archive;
     } else {
       uri = base;
       if (query.mode == AudienceMode.general) {
@@ -150,12 +185,9 @@ class WebsiteParser {
   static List<SourceFile> files(String text, SourceWork work) {
     final base = Uri.parse(work.pageUrl);
     final files = <String, SourceFile>{};
-    for (final link
-        in html
-            .parse(text)
-            .querySelectorAll(
-              '.entry-content a[href], .post-content a[href], .wp-block-file a[href], audio track[src], video track[src]',
-            )) {
+    for (final link in html.parse(text).querySelectorAll(
+          '.entry-content a[href], .post-content a[href], .wp-block-file a[href], audio track[src], video track[src]',
+        )) {
       final uri = _webUrl(
         base,
         link.attributes['href'] ?? link.attributes['src'],
@@ -227,9 +259,9 @@ class WebsiteParser {
   ];
 
   static String? _workCode(String? text) => RegExp(
-    r'\b(?:RJ|BJ|VJ)\d+\b',
-    caseSensitive: false,
-  ).firstMatch(text ?? '')?.group(0)?.toUpperCase();
+        r'\b(?:RJ|BJ|VJ)\d+\b',
+        caseSensitive: false,
+      ).firstMatch(text ?? '')?.group(0)?.toUpperCase();
 
   static List<String> _stringList(dynamic value) {
     if (value is List) {
@@ -267,8 +299,8 @@ class WebsiteParser {
   }
 
   static String? _isoDate(String? value) => RegExp(
-    r'^\d{4}-\d{2}-\d{2}',
-  ).firstMatch(value?.trim() ?? '')?.group(0);
+        r'^\d{4}-\d{2}-\d{2}',
+      ).firstMatch(value?.trim() ?? '')?.group(0);
 
   static String? _japaneseDate(String text) {
     final match = RegExp(
@@ -329,9 +361,7 @@ class WebsiteParser {
       caseSensitive: false,
     ).firstMatch(hidden);
     if (quoted != null) return quoted.group(1)?.trim();
-    final boundaries = _hiddenFields
-        .map(RegExp.escape)
-        .join('|');
+    final boundaries = _hiddenFields.map(RegExp.escape).join('|');
     final value = RegExp(
       '\\b${RegExp.escape(name)}\\s*=\\s*(.*?)'
       '(?=\\s+(?:$boundaries)\\s*=|--|\$)',
@@ -344,10 +374,10 @@ class WebsiteParser {
   static List<String> _splitNames(String? value) => value == null
       ? const []
       : value
-            .split(RegExp(r'[,、]'))
-            .map((name) => name.trim())
-            .where((name) => name.isNotEmpty)
-            .toList();
+          .split(RegExp(r'[,、]'))
+          .map((name) => name.trim())
+          .where((name) => name.isNotEmpty)
+          .toList();
 
   static void _addCredits(
     Map<String, List<String>> credits,
@@ -443,23 +473,27 @@ class WebsiteParser {
               _hiddenField(hidden, 'cv'),
         ),
       );
-      _addCredits(credits, 'circle', [
-        _hiddenField(hidden, 'ENG CIRCLE'),
-        _hiddenField(hidden, 'JP CIRCLE'),
-      ].whereType<String>());
-      _addCredits(credits, 'series', [
-        _hiddenField(hidden, 'ENG SERIES'),
-        _hiddenField(hidden, 'JP SERIES'),
-      ].whereType<String>());
+      _addCredits(
+          credits,
+          'circle',
+          [
+            _hiddenField(hidden, 'ENG CIRCLE'),
+            _hiddenField(hidden, 'JP CIRCLE'),
+          ].whereType<String>());
+      _addCredits(
+          credits,
+          'series',
+          [
+            _hiddenField(hidden, 'ENG SERIES'),
+            _hiddenField(hidden, 'JP SERIES'),
+          ].whereType<String>());
     }
 
-    final metaText =
-        document
+    final metaText = document
             .querySelector('#post-category, .post-meta, .entry-meta')
             ?.outerHtml ??
         '';
-    final detailAge =
-        rating(metaText) ??
+    final detailAge = rating(metaText) ??
         rating(_stringList(jsonLd?['articleSection']).join(' ')) ??
         rating(hidden);
     final age = detailAge == 'r18' || detailAge == 'r15'
@@ -470,13 +504,12 @@ class WebsiteParser {
         : work.language;
     final release = work.identity.source == 'asmr18'
         ? _isoDate(jsonLd?['datePublished'] as String?) ??
-              _japaneseDate(
-                document.querySelector('#post-time')?.text ?? '',
-              ) ??
-              work.release
+            _japaneseDate(
+              document.querySelector('#post-time')?.text ?? '',
+            ) ??
+            work.release
         : _hiddenField(hidden, 'RELEASE DATE') ?? work.release;
-    final catalogCode =
-        work.catalogCode ??
+    final catalogCode = work.catalogCode ??
         _workCode(_hiddenField(hidden, 'rjcode')) ??
         _workCode(_hiddenField(hidden, 'eng rjcode')) ??
         _workCode(work.identity.id) ??
@@ -488,8 +521,7 @@ class WebsiteParser {
       title: work.title,
       pageUrl: work.pageUrl,
       creator: work.creator ?? (circle.isEmpty ? null : circle.first),
-      artworkUrl:
-          work.artworkUrl ??
+      artworkUrl: work.artworkUrl ??
           document
               .querySelector('meta[property="og:image"]')
               ?.attributes['content'],
@@ -511,24 +543,49 @@ class WebsiteParser {
     if (direct != null) return direct;
     for (final script in html.parse(text).querySelectorAll('script')) {
       final unpacked = unpackPlayer(script.text);
-      final url = unpacked == null ? null : _m3u8.firstMatch(unpacked)?.group(0);
+      final url =
+          unpacked == null ? null : _m3u8.firstMatch(unpacked)?.group(0);
       if (url != null) return url;
     }
     return null;
   }
 
   static List<SourceChapter> _chapters(Document document) => [
-    for (final link in document.querySelectorAll('#chapter a[data-value]'))
-      if (int.tryParse(link.attributes['data-value']!.trim()) case final start?)
-        SourceChapter(
-          title: link.nodes
-              .whereType<Text>()
-              .map((node) => node.text)
-              .join()
-              .trim(),
-          startSeconds: start,
-        ),
-  ];
+        for (final link in document.querySelectorAll('#chapter a[data-value]'))
+          if (int.tryParse(link.attributes['data-value']!.trim())
+              case final start?)
+            SourceChapter(
+              title: link.nodes
+                  .whereType<Text>()
+                  .map((node) => node.text)
+                  .join()
+                  .trim(),
+              startSeconds: start,
+            ),
+      ];
+
+  static String taxonomyKey(String name) =>
+      name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  /// Name → archive URL for every link under [index]'s path. Link text is the
+  /// name followed by a `<span>(count)</span>`, so only direct text is used.
+  static Map<String, Uri> taxonomy(String text, Uri index) {
+    final result = <String, Uri>{};
+    for (final link in html.parse(text).querySelectorAll('a[href]')) {
+      final uri = _webUrl(index, link.attributes['href']);
+      if (uri == null ||
+          uri.host != index.host ||
+          !uri.path.startsWith(index.path) ||
+          uri.path.length <= index.path.length) {
+        continue;
+      }
+      final name = taxonomyKey(
+        link.nodes.whereType<Text>().map((node) => node.text).join(),
+      );
+      if (name.isNotEmpty) result.putIfAbsent(name, () => uri);
+    }
+    return result;
+  }
 
   static Uri? generalCategory(String text, Uri base) {
     for (final link in html.parse(text).querySelectorAll('a[href]')) {
@@ -560,9 +617,9 @@ class WebsiteParser {
   }
 
   static bool isEmptyCatalog(String text) => RegExp(
-    r'no results|nothing found|見つかりません|該当する',
-    caseSensitive: false,
-  ).hasMatch(html.parse(text).body?.text ?? '');
+        r'no results|nothing found|見つかりません|該当する',
+        caseSensitive: false,
+      ).hasMatch(html.parse(text).body?.text ?? '');
   static SourcePage catalog(
     String text,
     Uri page,
@@ -603,8 +660,7 @@ class WebsiteParser {
       }
       final cover = image ?? card.querySelector('img');
       if (cover == null) continue;
-      final title =
-          card
+      final title = card
               .querySelector('h2, h3, .post-title, .entry-title')
               ?.text
               .trim() ??
@@ -621,13 +677,12 @@ class WebsiteParser {
       final explicitAge = rating(metadata);
       // ASMR18 categorises works by path: only `/allages/` is general, so the
       // remaining work paths carry an explicit adult rating.
-      final age =
-          explicitAge ??
+      final age = explicitAge ??
           (uri.path.startsWith('/allages/') || generalScoped
               ? 'general'
               : source == 'japaneseasmr'
-              ? null
-              : 'r18');
+                  ? null
+                  : 'r18');
       String? language;
       for (final tag in card.querySelectorAll(
         'a[href*="/tag/"], a[href*="/language/"]',
@@ -717,8 +772,7 @@ class WebsiteParser {
               playlist(entry, depth + 1);
             }
           } else if (value is Map) {
-            final url =
-                value['src'] ??
+            final url = value['src'] ??
                 value['file'] ??
                 value['url'] ??
                 value['contentUrl'];
@@ -761,8 +815,7 @@ class WebsiteParser {
             work.identity.scope,
             '${work.identity.id}#${Uri.parse(entry.key).replace(query: '', fragment: '')}',
           ),
-          title:
-              entry.value ??
+          title: entry.value ??
               (urls.length == 1
                   ? work.title
                   : Uri.parse(entry.key).pathSegments.last),
@@ -774,8 +827,8 @@ class WebsiteParser {
           artist: work.creator,
           codec:
               Uri.parse(entry.key).path.split('.').last.toLowerCase() == 'mp3'
-              ? 'mp3'
-              : null,
+                  ? 'mp3'
+                  : null,
           headers: {
             'Referer': work.pageUrl,
             'Origin': '${base.scheme}://${base.host}',
@@ -813,8 +866,8 @@ class WebsiteParser {
         final digit = code >= 48 && code <= 57
             ? code - 48
             : code >= 97 && code <= 122
-            ? code - 97 + 10
-            : code - 65 + 36;
+                ? code - 97 + 10
+                : code - 65 + 36;
         if (digit < 0 || digit >= radix || index! > 10000) {
           index = null;
           break;

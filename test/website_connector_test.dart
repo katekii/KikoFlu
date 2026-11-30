@@ -177,6 +177,90 @@ void main() {
     ).single;
     expect(track.isHls, isTrue);
   });
+  group('ASMR18 genre and voice-actor archives', () {
+    const genreIndex = '''
+      <a href="https://asmr18.fans/genre/">All genres</a>
+      <a href="https://asmr18.fans/genre/ear-cleaning/">Ear  Cleaning<span>(12)</span></a>
+      <a href="https://asmr18.fans/genre/%e5%8d%b3/">即<span>(3)</span></a>''';
+    const cvIndex = '''
+      <a href="https://asmr18.fans/cv/hana/">Hana<span>(5)</span></a>''';
+    const archive = '''
+      <article><a href="/allages/rj1/"><img data-src="/c.jpg" alt="Rain"></a></article>
+      <a class="nextpostslink" rel="next" href="https://asmr18.fans/genre/ear-cleaning/page/2/">Next</a>''';
+
+    WebsiteConnector connector(List<Uri> requests) => WebsiteConnector.asmr18(
+          fetch: (uri, _) async {
+            requests.add(uri);
+            if (uri.path == '/genre/') return genreIndex;
+            if (uri.path == '/cv/') return cvIndex;
+            return archive;
+          },
+        );
+    SourceQuery query(SourceFilterKind kind, String value,
+            {String text = ''}) =>
+        SourceQuery(
+          mode: AudienceMode.general,
+          text: text,
+          filters: [SourceFilter(kind, value)],
+        );
+
+    test('supports one genre or VA filter without search text', () {
+      final source = connector([]);
+      expect(source.supportsQuery(query(SourceFilterKind.tag, 'x')), isTrue);
+      expect(source.supportsQuery(query(SourceFilterKind.va, 'x')), isTrue);
+      expect(
+        source.supportsQuery(query(SourceFilterKind.tag, 'x', text: 'rain')),
+        isFalse,
+      );
+      expect(
+          source.supportsQuery(query(SourceFilterKind.circle, 'x')), isFalse);
+      expect(
+        source.supportsQuery(
+          const SourceQuery(
+            mode: AudienceMode.general,
+            filters: [
+              SourceFilter(SourceFilterKind.tag, 'a'),
+              SourceFilter(SourceFilterKind.va, 'b'),
+            ],
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        WebsiteConnector.japaneseAsmr().supportsQuery(
+          query(SourceFilterKind.tag, 'x'),
+        ),
+        isFalse,
+      );
+    });
+
+    test('tag maps to the genre archive by name, case and spacing ignored',
+        () async {
+      final requests = <Uri>[];
+      final source = connector(requests);
+      final page = await source.browse(
+        query(SourceFilterKind.tag, ' ear cleaning '),
+      );
+      expect(requests.last.path, '/genre/ear-cleaning/');
+      expect(page.works.single.title, 'Rain');
+      expect(page.nextCursor, 'https://asmr18.fans/genre/ear-cleaning/page/2/');
+      // The index is fetched once and reused.
+      await source.browse(query(SourceFilterKind.tag, '即'));
+      expect(requests.where((u) => u.path == '/genre/'), hasLength(1));
+      expect(Uri.decodeComponent(requests.last.path), '/genre/即/');
+    });
+
+    test('VA maps to the cv archive; unknown names give an empty page',
+        () async {
+      final requests = <Uri>[];
+      final source = connector(requests);
+      await source.browse(query(SourceFilterKind.va, 'Hana'));
+      expect(requests.last.path, '/cv/hana/');
+      final empty = await source.browse(query(SourceFilterKind.va, 'Nobody'));
+      expect(empty.works, isEmpty);
+      expect(empty.nextCursor, isNull);
+    });
+  });
   test(
     'failed source does not invent media or accept another source cursor',
     () async {

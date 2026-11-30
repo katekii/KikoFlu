@@ -23,9 +23,9 @@ class CatalogState {
   final SourceQuery query;
   final Map<String, SourceResult> sources;
   List<String> get skippedSources => [
-    for (final e in sources.entries)
-      if (e.value.skipped) e.key,
-  ];
+        for (final e in sources.entries)
+          if (e.value.skipped) e.key,
+      ];
   bool get loading => sources.values.any((s) => s.loading);
   bool get hasMore => sources.values.any((s) => s.hasMore && s.error == null);
   List<SourceWork> get visibleWorks {
@@ -48,7 +48,7 @@ class CatalogState {
 
 class SourceCatalog {
   SourceCatalog(List<SourceConnector> connectors, {this.onChanged})
-    : connectors = {for (final source in connectors) source.id: source};
+      : connectors = {for (final source in connectors) source.id: source};
   final Map<String, SourceConnector> connectors;
   final void Function(CatalogState)? onChanged;
   late CatalogState state;
@@ -65,9 +65,7 @@ class SourceCatalog {
         for (final id in connectors.keys)
           if (enabled.contains(id))
             id: SourceResult(
-              skipped: !connectors[id]!.supportedFilters.containsAll(
-                query.filters.map((f) => f.kind),
-              ),
+              skipped: !connectors[id]!.supportsQuery(query),
             ),
       }),
     );
