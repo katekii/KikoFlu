@@ -1356,5 +1356,6 @@
   "transcriptionGenerated": "Generated subtitles",
   "transcriptionBase": "Base multilingual (about 142 MB)",
   "sourceOpenPlayer": "Open player",
-  "sourcePublishedFiles": "Files published by this source. Some pages provide one combined recording."
+  "sourcePublishedFiles": "Files published by this source. Some pages provide one combined recording.",
+  "sourceHistoryUnavailable": "This history entry can no longer be opened."
 }

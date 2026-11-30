@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/work.dart';
 import '../providers/auth_provider.dart';
-import '../screens/work_detail_screen.dart';
+import '../sources/source_models.dart';
+import 'work_navigation.dart';
 import 'content_access_gate.dart';
 import 'listening_artwork.dart';
 
 class ListeningWorkCard extends ConsumerWidget {
-  const ListeningWorkCard({super.key, required this.work});
+  const ListeningWorkCard({super.key, required this.work, this.sourceWork});
   final Work work;
+  final SourceWork? sourceWork;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
@@ -18,11 +20,7 @@ class ListeningWorkCard extends ConsumerWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => WorkDetailScreen(work: work),
-            ),
-          ),
+          onTap: () => openWork(context, work, sourceWork: sourceWork),
           child: Padding(
             padding: const EdgeInsets.all(6),
             child: Column(

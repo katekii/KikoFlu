@@ -4449,6 +4449,10 @@ class SZh extends S {
   @override
   String get sourcePublishedFiles =>
       'Files published by this source. Some pages provide one combined recording.';
+
+  @override
+  String get sourceHistoryUnavailable =>
+      'This history entry can no longer be opened.';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -8899,4 +8903,8 @@ class SZhHant extends SZh {
   @override
   String get sourcePublishedFiles =>
       'Files published by this source. Some pages provide one combined recording.';
+
+  @override
+  String get sourceHistoryUnavailable =>
+      'This history entry can no longer be opened.';
 }

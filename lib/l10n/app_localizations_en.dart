@@ -4597,4 +4597,8 @@ class SEn extends S {
   @override
   String get sourcePublishedFiles =>
       'Files published by this source. Some pages provide one combined recording.';
+
+  @override
+  String get sourceHistoryUnavailable =>
+      'This history entry can no longer be opened.';
 }

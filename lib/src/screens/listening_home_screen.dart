@@ -54,7 +54,10 @@ class ListeningHomeScreen extends ConsumerWidget {
               separatorBuilder: (_, __) => const SizedBox(width: 16),
               itemBuilder: (_, index) => SizedBox(
                 width: 175,
-                child: ListeningWorkCard(work: history[index].work),
+                child: ListeningWorkCard(
+                  work: history[index].work,
+                  sourceWork: history[index].sourceWork,
+                ),
               ),
             ),
           ),

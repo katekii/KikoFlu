@@ -8245,6 +8245,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Files published by this source. Some pages provide one combined recording.'**
   String get sourcePublishedFiles;
+
+  /// No description provided for @sourceHistoryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This history entry can no longer be opened.'**
+  String get sourceHistoryUnavailable;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

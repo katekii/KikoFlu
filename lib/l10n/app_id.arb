@@ -1281,5 +1281,6 @@
   "aiModelDownloadRequiredDesc": "Paket AI belum terinstal. Unduh model Whisper Base Q5 ({size}) untuk membuat lirik.",
   "aiDownload": "Unduh",
   "aiModelInstalledWithSize": "Terinstal: {name} ({size})",
-  "aiStorageUsed": "Penyimpanan Digunakan"
+  "aiStorageUsed": "Penyimpanan Digunakan",
+  "sourceHistoryUnavailable": "This history entry can no longer be opened."
 }

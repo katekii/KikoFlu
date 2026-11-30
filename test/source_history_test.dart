@@ -1,5 +1,21 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kikoeru_flutter/l10n/app_localizations.dart';
+import 'package:kikoeru_flutter/src/providers/audience_provider.dart';
+import 'package:kikoeru_flutter/src/providers/audio_provider.dart';
+import 'package:kikoeru_flutter/src/providers/lyric_provider.dart';
+import 'package:kikoeru_flutter/src/screens/work_detail_screen.dart';
+import 'package:kikoeru_flutter/src/services/audience_mode_store.dart';
+import 'package:kikoeru_flutter/src/sources/source_connector.dart';
+import 'package:kikoeru_flutter/src/sources/source_detail_screen.dart';
+import 'package:kikoeru_flutter/src/sources/source_library.dart';
+import 'package:kikoeru_flutter/src/sources/source_providers.dart';
+import 'package:kikoeru_flutter/src/widgets/content_access_gate.dart';
+import 'package:kikoeru_flutter/src/widgets/listening_work_card.dart';
 import 'package:kikoeru_flutter/src/models/history_record.dart';
 import 'package:kikoeru_flutter/src/services/history_database.dart';
 import 'package:kikoeru_flutter/src/sources/source_history.dart';
@@ -13,10 +29,12 @@ const _work = SourceWork(
   creator: 'C',
   artworkUrl: 'https://example.com/a.jpg',
   tags: ['a'],
+  age: 'general',
 );
 
 void main() {
   sqfliteFfiInit();
+  cardTests();
 
   test('syntheticWorkId is negative, stable, distinct', () {
     expect(syntheticWorkId('asmr18|x|1'), lessThan(0));
@@ -78,5 +96,83 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.single.work.id, 5);
     expect(rows.single.sourceWork, isNull);
+  });
+}
+
+class _NoSource implements SourceConnector {
+  @override
+  String get id => 'asmr18';
+  @override
+  String get name => id;
+  @override
+  Future<SourceDetails> details(SourceWork work) =>
+      Completer<SourceDetails>().future;
+  @override
+  Future<SourcePage> browse(SourceQuery query, {String? cursor}) async =>
+      const SourcePage([]);
+}
+
+class _Audience extends AudienceNotifier {
+  _Audience()
+    : super(store: AudienceModeStore(), applyRuntimeMode: (_) async {}) {
+    state = const AudienceState(ready: true);
+  }
+}
+
+Future<void> _pumpCard(WidgetTester tester, {SourceWork? sourceWork}) async {
+  SharedPreferences.setMockInitialValues({});
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        audienceProvider.overrideWith((_) => _Audience()),
+        sourceConnectorsProvider.overrideWithValue([_NoSource()]),
+        sourceLibraryProvider.overrideWith(
+          (_) async => SourceLibrary(Directory.systemTemp),
+        ),
+        currentTrackProvider.overrideWith((_) => Stream.value(null)),
+        lyricAutoLoaderProvider.overrideWith((_) {}),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        builder: (_, child) => AudienceScope(
+          state: const AudienceState(ready: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 175,
+              child: ListeningWorkCard(
+                work: sourceWorkToHistoryWork(_work),
+                sourceWork: sourceWork,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(ListeningWorkCard));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+void cardTests() {
+  testWidgets('negative-id history card opens SourceDetailScreen',
+      (tester) async {
+    await _pumpCard(tester, sourceWork: _work);
+    expect(find.byType(SourceDetailScreen), findsOneWidget);
+    expect(find.byType(WorkDetailScreen), findsNothing);
+  });
+
+  testWidgets('negative-id card without source work shows a notice',
+      (tester) async {
+    await _pumpCard(tester);
+    expect(find.byType(SourceDetailScreen), findsNothing);
+    expect(find.byType(WorkDetailScreen), findsNothing);
+    expect(find.byType(SnackBar), findsOneWidget);
   });
 }

@@ -13,7 +13,7 @@ import '../providers/history_provider.dart';
 import '../services/audio_player_service.dart';
 import '../services/download_service.dart';
 import '../services/cache_service.dart';
-import '../screens/work_detail_screen.dart';
+import 'work_navigation.dart';
 import '../services/cookie_service.dart';
 import '../services/blurhash_service.dart';
 import '../utils/string_utils.dart';
@@ -71,12 +71,7 @@ class HistoryWorkCard extends ConsumerWidget {
       ),
       child: InkWell(
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => WorkDetailScreen(work: work),
-            ),
-          );
+          openWork(context, work, sourceWork: record.sourceWork);
         },
         onLongPress: () => _showContextMenu(context, ref),
         child: Column(
@@ -424,6 +419,11 @@ class HistoryWorkCard extends ConsumerWidget {
   /// Resume playback from where the user left off.
   Future<void> _resumePlayback(BuildContext context, WidgetRef ref) async {
     final work = record.work;
+    // The source detail page owns resuming from the source library position.
+    if (work.id < 0) {
+      openWork(context, work, sourceWork: record.sourceWork);
+      return;
+    }
 
     final tracks = await _buildTracks(record: record, context: context, ref: ref);
 
