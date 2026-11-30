@@ -69,6 +69,25 @@ void main() {
     expect(catalog.state.hasMore, isFalse);
     expect(catalog.state.visibleWorks.map((w) => w.identity.source), ['first']);
   });
+  test('retry cannot fetch a skipped source', () async {
+    var calls = 0;
+    final catalog = SourceCatalog([
+      FakeSource('second', (_) async {
+        calls++;
+        return const SourcePage([]);
+      }),
+    ]);
+    await catalog.reset(
+      const SourceQuery(
+        mode: AudienceMode.general,
+        filters: [SourceFilter(SourceFilterKind.tag, 'x')],
+      ),
+      {'second'},
+    );
+    await catalog.loadMore(retrySource: 'second');
+    expect(calls, 0);
+    expect(catalog.state.skippedSources, ['second']);
+  });
   test('ordering never skips', () async {
     var calls = 0;
     Future<SourcePage> fetch(String? _) async {

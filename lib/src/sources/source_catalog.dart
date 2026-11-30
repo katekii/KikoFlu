@@ -80,6 +80,7 @@ class SourceCatalog {
     for (final entry in state.sources.entries.toList()) {
       final old = entry.value;
       if (old.loading ||
+          old.skipped ||
           (retrySource == null && (!old.hasMore || old.error != null)) ||
           (retrySource != null && retrySource != entry.key)) {
         continue;
