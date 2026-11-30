@@ -97,6 +97,24 @@ void main() {
     }
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('logged-out home keeps Login and has no library chips', (tester) async {
+    await tester.pumpWidget(ProviderScope(overrides: [
+      authProvider.overrideWith((_) => _Auth(false)),
+      worksProvider.overrideWith((_) => _Works()),
+      historyProvider.overrideWith((_) => _History()),
+    ], child: MaterialApp(
+      locale: const Locale('en'), supportedLocales: S.supportedLocales,
+      localizationsDelegates: S.localizationsDelegates,
+      theme: buildListeningTheme(AudienceMode.general, const Locale('en')),
+      home: AudienceScope(state: const AudienceState(ready: true),
+        child: const Scaffold(body: ListeningHomeScreen())),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Open offline library'), findsNothing);
+    expect(find.text('Source library'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   for (final size in [
     const Size(390, 844),
     const Size(900, 700),
