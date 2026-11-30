@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import '../models/work.dart';
 import '../models/history_record.dart';
 import '../models/audio_track.dart';
+import '../sources/source_models.dart';
 import '../services/history_database.dart';
 import '../services/audio_player_service.dart' as import_service;
 import '../services/playback_history_service.dart';
@@ -126,7 +127,7 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
 
   /// 外部直接写入历史（例如 history_work_card 恢复播放时）
   Future<void> addOrUpdate(Work work,
-      {AudioTrack? track, int? positionMs}) async {
+      {AudioTrack? track, int? positionMs, SourceWork? sourceWork}) async {
     final now = DateTime.now();
     final audioService = PlaybackHistoryService.instance;
 
@@ -150,6 +151,7 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
         lastPlayedTime: now,
         lastTrack: track ?? existing.lastTrack,
         lastPositionMs: positionMs ?? existing.lastPositionMs,
+        sourceWork: sourceWork,
         playlistIndex:
             playlistIndex > 0 ? playlistIndex : existing.playlistIndex,
         playlistTotal:
@@ -161,6 +163,7 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
         lastPlayedTime: now,
         lastTrack: track,
         lastPositionMs: positionMs ?? 0,
+        sourceWork: sourceWork,
         playlistIndex: playlistIndex,
         playlistTotal: playlistTotal,
       );

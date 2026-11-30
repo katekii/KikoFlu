@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'work.dart';
 import 'audio_track.dart';
+import '../sources/source_models.dart';
 
 class HistoryRecord extends Equatable {
   final Work work;
@@ -16,6 +17,9 @@ class HistoryRecord extends Equatable {
   /// tick by measuring wall-clock time between ticks when playing.
   final int totalListenedMs;
 
+  /// Set for plays of external-source works (negative synthetic work id).
+  final SourceWork? sourceWork;
+
   const HistoryRecord({
     required this.work,
     required this.lastPlayedTime,
@@ -24,6 +28,7 @@ class HistoryRecord extends Equatable {
     this.playlistIndex = 0,
     this.playlistTotal = 0,
     this.totalListenedMs = 0,
+    this.sourceWork,
   });
 
   HistoryRecord copyWith({
@@ -34,6 +39,7 @@ class HistoryRecord extends Equatable {
     int? playlistIndex,
     int? playlistTotal,
     int? totalListenedMs,
+    SourceWork? sourceWork,
   }) {
     return HistoryRecord(
       work: work ?? this.work,
@@ -43,6 +49,7 @@ class HistoryRecord extends Equatable {
       playlistIndex: playlistIndex ?? this.playlistIndex,
       playlistTotal: playlistTotal ?? this.playlistTotal,
       totalListenedMs: totalListenedMs ?? this.totalListenedMs,
+      sourceWork: sourceWork ?? this.sourceWork,
     );
   }
 
@@ -57,6 +64,8 @@ class HistoryRecord extends Equatable {
       'playlist_index': playlistIndex,
       'playlist_total': playlistTotal,
       'total_listened_ms': totalListenedMs,
+      'source_work_json':
+          sourceWork != null ? jsonEncode(sourceWork!.toJson()) : null,
     };
   }
 
@@ -72,6 +81,10 @@ class HistoryRecord extends Equatable {
       playlistIndex: map['playlist_index'] ?? 0,
       playlistTotal: map['playlist_total'] ?? 0,
       totalListenedMs: map['total_listened_ms'] ?? 0,
+      sourceWork: map['source_work_json'] != null
+          ? SourceWork.fromJson(
+              Map<String, dynamic>.from(jsonDecode(map['source_work_json'])))
+          : null,
     );
   }
 
@@ -84,5 +97,6 @@ class HistoryRecord extends Equatable {
         playlistIndex,
         playlistTotal,
         totalListenedMs,
+        sourceWork,
       ];
 }

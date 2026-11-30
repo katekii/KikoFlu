@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../models/audio_track.dart';
 import '../providers/audio_provider.dart';
 import '../providers/audience_provider.dart';
+import '../providers/history_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../widgets/content_access_gate.dart';
 import '../widgets/audience_mode_control.dart';
@@ -25,6 +26,7 @@ import '../services/audience_policy.dart';
 import 'source_models.dart';
 import 'source_providers.dart';
 import 'source_download.dart';
+import 'source_history.dart';
 import 'source_library.dart';
 
 class SourceDetailScreen extends ConsumerStatefulWidget {
@@ -102,6 +104,15 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen> {
       await ref
           .read(audioPlayerControllerProvider.notifier)
           .playTracks(audioTracks, startIndex: queue.indexOf(track));
+      // Best effort; a history failure must not break playback or resume seek.
+      try {
+        await ref
+            .read(historyProvider.notifier)
+            .addOrUpdate(
+              sourceWorkToHistoryWork(details.work),
+              sourceWork: details.work,
+            );
+      } catch (_) {}
       final player = ref.read(audioPlayerServiceProvider);
       final position = library.positionMs(track.identity.key);
       if (_allowed(track.age) &&

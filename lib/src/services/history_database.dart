@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
@@ -32,13 +33,14 @@ class HistoryDatabase {
 
     return await openDatabase(
       path,
-      version: 3,
-      onCreate: _createDB,
-      onUpgrade: _onUpgrade,
+      version: 4,
+      onCreate: createSchema,
+      onUpgrade: migrate,
     );
   }
 
-  Future<void> _createDB(Database db, int version) async {
+  @visibleForTesting
+  static Future<void> createSchema(Database db, int version) async {
     await db.execute('''
       CREATE TABLE history (
         work_id INTEGER PRIMARY KEY,
@@ -48,12 +50,14 @@ class HistoryDatabase {
         last_position_ms INTEGER DEFAULT 0,
         playlist_index INTEGER DEFAULT 0,
         playlist_total INTEGER DEFAULT 0,
-        total_listened_ms INTEGER DEFAULT 0
+        total_listened_ms INTEGER DEFAULT 0,
+        source_work_json TEXT
       )
     ''');
   }
 
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  @visibleForTesting
+  static Future<void> migrate(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       try {
         await db.execute(
@@ -70,6 +74,13 @@ class HistoryDatabase {
             'ALTER TABLE history ADD COLUMN total_listened_ms INTEGER DEFAULT 0');
       } catch (e) {
         _log.warning('Migration v3 error (ignored): $e');
+      }
+    }
+    if (oldVersion < 4) {
+      try {
+        await db.execute('ALTER TABLE history ADD COLUMN source_work_json TEXT');
+      } catch (e) {
+        _log.warning('Migration v4 error (ignored): $e');
       }
     }
   }
