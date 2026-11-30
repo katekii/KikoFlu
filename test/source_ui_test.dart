@@ -230,6 +230,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('connectors ignore auth changes outside host/login/token/user', () {
+    final auth = _FakeAuth();
+    final container = ProviderContainer(
+      overrides: [authProvider.overrideWith((_) => auth)],
+    );
+    addTearDown(container.dispose);
+    const base = AuthState(isLoggedIn: true, host: 'https://h', token: 't');
+    auth.set(base);
+    final first = container.read(sourceConnectorsProvider);
+    auth.set(
+      const AuthState(
+        isLoggedIn: true,
+        host: 'https://h',
+        token: 't',
+        isLoading: true,
+      ),
+    );
+    expect(identical(container.read(sourceConnectorsProvider), first), isTrue);
+    auth.set(const AuthState(isLoggedIn: true, host: 'https://h', token: 'u'));
+    expect(identical(container.read(sourceConnectorsProvider), first), isFalse);
+  });
+
   test('suggestions stay empty and skip the API until logged in', () async {
     SharedPreferences.setMockInitialValues({});
     final api = _CountingApi();

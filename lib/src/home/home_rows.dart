@@ -50,7 +50,16 @@ final homeRowProvider =
 final recommendedRowProvider = FutureProvider<List<SourceWork>>((ref) async {
   ref.keepAlive();
   final mode = ref.watch(audienceProvider.select((s) => s.mode));
-  final auth = ref.watch(authProvider);
+  final auth = ref.watch(
+    authProvider.select(
+      (a) => (
+        isLoggedIn: a.isLoggedIn,
+        host: a.host,
+        user: a.currentUser?.id,
+        recommender: a.currentUser?.recommenderUuid,
+      ),
+    ),
+  );
   final connectors = ref.watch(sourceConnectorsProvider);
   final enabled = ref.watch(sourceSelectionProvider.select((s) => s.enabled));
   final api = ref.read(kikoeruApiServiceProvider);
@@ -60,8 +69,7 @@ final recommendedRowProvider = FutureProvider<List<SourceWork>>((ref) async {
     final kikoeru = connectors.whereType<KikoeruConnector>().firstOrNull;
     if (kikoeru == null) return const [];
     final data = await api.getRecommendedWorks(
-      recommenderUuid:
-          auth.currentUser?.recommenderUuid ?? defaultRecommenderUuid,
+      recommenderUuid: auth.recommender ?? defaultRecommenderUuid,
       pageSize: 20,
     );
     return [

@@ -21,13 +21,23 @@ const sourceNames = {
 };
 
 final sourceConnectorsProvider = Provider<List<SourceConnector>>((ref) {
-  final auth = ref.watch(authProvider);
+  // Only these fields; token validation/loading flags must not rebuild.
+  final auth = ref.watch(
+    authProvider.select(
+      (a) => (
+        host: a.host,
+        account: '${a.currentUser?.id ?? a.currentUser?.name ?? "guest"}',
+        connected: a.isLoggedIn,
+        token: a.token,
+      ),
+    ),
+  );
   return [
     KikoeruConnector(
       ref.watch(kikoeruApiServiceProvider),
       host: auth.host ?? 'https://asmr.one',
-      account: '${auth.currentUser?.id ?? auth.currentUser?.name ?? "guest"}',
-      connected: auth.isLoggedIn,
+      account: auth.account,
+      connected: auth.connected,
       token: auth.token,
     ),
     WebsiteConnector.asmr18(),
@@ -106,6 +116,7 @@ final sourceSelectionProvider =
 final sourceFiltersProvider = StateProvider<List<SourceFilter>>(
   (_) => const [],
 );
+
 /// A chip elsewhere asks the shell to open Search with this filter.
 final searchRequestProvider = StateProvider<SourceFilter?>((_) => null);
 final sourceOrderingProvider =
