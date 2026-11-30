@@ -101,35 +101,44 @@ class SourceSelectionNotifier extends StateNotifier<SourceSelection> {
 
 final sourceSelectionProvider =
     StateNotifierProvider<SourceSelectionNotifier, SourceSelection>(
-      (ref) => SourceSelectionNotifier(),
-    );
+  (ref) => SourceSelectionNotifier(),
+);
 final sourceFiltersProvider = StateProvider<List<SourceFilter>>(
   (_) => const [],
 );
 final sourceOrderingProvider =
     StateProvider<({String? order, String? sort, bool subtitlesOnly})>(
-      (_) => (order: null, sort: null, subtitlesOnly: false),
-    );
+  (_) => (order: null, sort: null, subtitlesOnly: false),
+);
 
 /// Names the add-filter field suggests, most used first. A failed load
 /// (logged out, offline) leaves the field free-typed.
 final sourceSuggestionsProvider =
     FutureProvider.family<List<String>, SourceFilterKind>((ref, kind) async {
-      final api = ref.read(kikoeruApiServiceProvider);
-      final data = switch (kind) {
-        SourceFilterKind.tag => await api.getAllTags(),
-        SourceFilterKind.va => await api.getAllVas(),
-        SourceFilterKind.circle => await api.getAllCircles(),
-      };
-      num count(Map m) => (m['count'] is num ? m['count'] : 0) as num;
-      final items = data.whereType<Map>().toList()
-        ..sort((a, b) => count(b).compareTo(count(a)));
-      return [
-        for (final item in items)
-          if ('${item['name'] ?? item['title'] ?? ''}'.isNotEmpty)
-            '${item['name'] ?? item['title']}',
-      ];
-    });
+  // Watching login/host/source selection rebuilds this after a failed or
+  // skipped load instead of caching it until restart.
+  final ready = ref.watch(
+    authProvider.select((a) => a.isLoggedIn && a.host != null),
+  );
+  final enabled = ref.watch(
+    sourceSelectionProvider.select((s) => s.enabled.contains('kikoeru')),
+  );
+  if (!ready || !enabled) return const [];
+  final api = ref.watch(kikoeruApiServiceProvider);
+  final data = switch (kind) {
+    SourceFilterKind.tag => await api.getAllTags(),
+    SourceFilterKind.va => await api.getAllVas(),
+    SourceFilterKind.circle => await api.getAllCircles(),
+  };
+  num count(Map m) => (m['count'] is num ? m['count'] : 0) as num;
+  final items = data.whereType<Map>().toList()
+    ..sort((a, b) => count(b).compareTo(count(a)));
+  return [
+    for (final item in items)
+      if ('${item['name'] ?? item['title'] ?? ''}'.isNotEmpty)
+        '${item['name'] ?? item['title']}',
+  ];
+});
 final sourceSearchProvider = StateProvider<String>((ref) {
   ref.watch(audienceProvider.select((state) => state.mode));
   return '';
@@ -163,23 +172,23 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
 
 final sourceCatalogProvider =
     StateNotifierProvider.autoDispose<CatalogNotifier, CatalogState>((ref) {
-      final selection = ref.watch(sourceSelectionProvider);
-      final mode = ref.watch(audienceProvider.select((s) => s.mode));
-      final ordering = ref.watch(sourceOrderingProvider);
-      return CatalogNotifier(
-        ref.watch(sourceConnectorsProvider),
-        SourceQuery(
-          mode: mode,
-          text: ref.watch(sourceSearchProvider),
-          language: selection.language,
-          filters: ref.watch(sourceFiltersProvider),
-          order: ordering.order,
-          sort: ordering.sort,
-          subtitlesOnly: ordering.subtitlesOnly,
-        ),
-        selection.ready ? selection.enabled : {},
-      );
-    });
+  final selection = ref.watch(sourceSelectionProvider);
+  final mode = ref.watch(audienceProvider.select((s) => s.mode));
+  final ordering = ref.watch(sourceOrderingProvider);
+  return CatalogNotifier(
+    ref.watch(sourceConnectorsProvider),
+    SourceQuery(
+      mode: mode,
+      text: ref.watch(sourceSearchProvider),
+      language: selection.language,
+      filters: ref.watch(sourceFiltersProvider),
+      order: ordering.order,
+      sort: ordering.sort,
+      subtitlesOnly: ordering.subtitlesOnly,
+    ),
+    selection.ready ? selection.enabled : {},
+  );
+});
 
 final sourceLibraryProvider = FutureProvider<SourceLibrary>((ref) async {
   final root = await getApplicationSupportDirectory();
@@ -213,11 +222,11 @@ final sourceDownloadUpdatesProvider = StreamProvider<void>((ref) async* {
 /// of the global update stream.
 final sourceDownloadStateProvider =
     StreamProvider.family<SourceDownloadState?, String>((ref, key) async* {
-      final downloader = await ref.watch(sourceDownloaderProvider.future);
-      yield downloader.states[key];
-      await for (final _ in downloader.updates) {
-        yield downloader.states[key];
-      }
-    });
+  final downloader = await ref.watch(sourceDownloaderProvider.future);
+  yield downloader.states[key];
+  await for (final _ in downloader.updates) {
+    yield downloader.states[key];
+  }
+});
 
 final sourceLibraryRevisionProvider = StateProvider<int>((ref) => 0);

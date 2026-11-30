@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kikoeru_flutter/l10n/app_localizations.dart';
 import 'package:kikoeru_flutter/src/models/sort_options.dart';
+import 'package:kikoeru_flutter/src/providers/auth_provider.dart';
+import 'package:kikoeru_flutter/src/services/kikoeru_api_service.dart';
 import 'package:kikoeru_flutter/src/sources/source_models.dart';
 import 'package:kikoeru_flutter/src/sources/source_connector.dart';
 import 'package:kikoeru_flutter/src/sources/source_providers.dart';
@@ -170,6 +172,10 @@ void main() {
     expect(find.textContaining('skipped'), findsOneWidget);
     expect(find.widgetWithText(InputChip, 'Tag: x'), findsOneWidget);
     expect(find.text('Kikoeru filters and advanced search'), findsNothing);
+    expect(
+      find.widgetWithText(TextButton, 'Kikoeru filters and advanced search'),
+      findsNothing,
+    );
   });
 
   testWidgets('filter field adds free text, rejects empty, chip deletes', (
@@ -187,7 +193,8 @@ void main() {
     expect(container.read(sourceFiltersProvider), [
       const SourceFilter(SourceFilterKind.tag, 'rain'),
     ]);
-    await tester.tap(find.descendant(of: find.byType(InputChip), matching: find.byType(Icon)));
+    await tester.tap(find.descendant(
+        of: find.byType(InputChip), matching: find.byType(Icon)));
     await tester.pumpAndSettle();
     expect(container.read(sourceFiltersProvider), isEmpty);
   });
@@ -206,7 +213,7 @@ void main() {
   testWidgets('narrow width collapses behind Filters (n) button', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 900);
+    tester.view.physicalSize = const Size(375, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpFilters(
@@ -217,5 +224,51 @@ void main() {
     await tester.tap(find.text('Filters (1)'));
     await tester.pumpAndSettle();
     expect(find.byType(InputChip), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
+
+  test('suggestions stay empty and skip the API until logged in', () async {
+    SharedPreferences.setMockInitialValues({});
+    final api = _CountingApi();
+    final auth = _FakeAuth();
+    final container = ProviderContainer(
+      overrides: [
+        kikoeruApiServiceProvider.overrideWithValue(api),
+        authProvider.overrideWith((_) => auth),
+      ],
+    );
+    addTearDown(container.dispose);
+    const kind = SourceFilterKind.tag;
+    expect(
+        await container.read(sourceSuggestionsProvider(kind).future), isEmpty);
+    expect(api.calls, 0);
+    auth.set(
+      const AuthState(isLoggedIn: true, host: 'https://asmr.one', token: 't'),
+    );
+    expect(await container.read(sourceSuggestionsProvider(kind).future),
+        ['b', 'a']);
+    expect(api.calls, 1);
+  });
+}
+
+class _CountingApi implements KikoeruApiService {
+  int calls = 0;
+  @override
+  Future<List<dynamic>> getAllTags() async {
+    calls++;
+    return [
+      {'name': 'a', 'count': 1},
+      {'name': 'b', 'count': 5},
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _FakeAuth extends StateNotifier<AuthState> implements AuthNotifier {
+  _FakeAuth() : super(const AuthState());
+  void set(AuthState s) => state = s;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
