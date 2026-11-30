@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -152,6 +153,53 @@ final sourceSuggestionsProvider =
         '${item['name'] ?? item['title']}',
   ];
 });
+
+/// Kikoeru's tag list names each tag in ja/zh/en. ASMR18 genres are the same
+/// DLsite tags under their Japanese name, so this table shows any tag in the
+/// app language. Unavailable (logged out, offline) → names stay as they are.
+final tagNamesProvider =
+    FutureProvider<Map<String, Map<String, String>>>((ref) async {
+  final ready = ref.watch(
+    authProvider.select((a) => a.isLoggedIn && a.host != null),
+  );
+  if (!ready) return const {};
+  return tagNameTable(await ref.watch(kikoeruApiServiceProvider).getAllTags());
+});
+
+/// Every known spelling (base, ja, zh, en; case-folded) → that tag's i18n names.
+Map<String, Map<String, String>> tagNameTable(List<dynamic> tags) {
+  final table = <String, Map<String, String>>{};
+  for (final tag in tags.whereType<Map>()) {
+    final names = <String, String>{
+      for (final e in ((tag['i18n'] as Map?) ?? const {}).entries)
+        if (e.value is Map && (e.value as Map)['name'] is String)
+          '${e.key}': (e.value as Map)['name'] as String,
+    };
+    final spellings = [tag['name'], ...names.values].whereType<String>();
+    for (final name in spellings) {
+      table.putIfAbsent(name.trim().toLowerCase(), () => names);
+    }
+  }
+  return table;
+}
+
+/// [name] in [locale]'s language when the table knows it; English for
+/// languages the tag list doesn't cover.
+String localizedTagName(
+  Map<String, Map<String, String>>? table,
+  String name,
+  Locale locale,
+) {
+  final names = table?[name.trim().toLowerCase()];
+  final key = switch (locale.languageCode) {
+    'ja' => 'ja-jp',
+    'zh' => 'zh-cn',
+    _ => 'en-us',
+  };
+  final localized = names?[key];
+  return localized == null || localized.isEmpty ? name : localized;
+}
+
 final sourceSearchProvider = StateProvider<String>((ref) {
   ref.watch(audienceProvider.select((state) => state.mode));
   return '';

@@ -19,7 +19,11 @@ class ListeningShell extends StatelessWidget {
     this.searchController,
     this.onSearchChanged,
     this.onSearchSubmitted,
+    this.onRefresh,
   });
+
+  /// Reloads the current page; the button is hidden when null.
+  final VoidCallback? onRefresh;
 
   final ListeningDestination destination;
   final ValueChanged<ListeningDestination> onDestinationChanged;
@@ -133,6 +137,12 @@ class ListeningShell extends StatelessWidget {
                         ),
                       ),
               ),
+              if (onRefresh != null)
+                IconButton(
+                  tooltip: s.refresh,
+                  icon: const Icon(Icons.refresh),
+                  onPressed: onRefresh,
+                ),
               const SizedBox(width: 8),
               if (audienceControl != null) Flexible(child: audienceControl!),
               IconButton(

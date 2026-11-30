@@ -81,7 +81,7 @@ class _OfflineWorkDetailScreenState
     try {
       final translationService = TranslationService();
       final translated =
-          await translationService.translate(work.title, sourceLang: 'ja');
+          await translationService.translate(work.title);
 
       if (mounted) {
         setState(() {

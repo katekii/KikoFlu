@@ -40,8 +40,8 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
   }
 
   void _open(Widget screen) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => screen));
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => screen));
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -72,14 +72,6 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
             sliver: SliverList.list(
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: s.refresh,
-                    icon: const Icon(Icons.refresh),
-                    onPressed: ref.read(sourceCatalogProvider.notifier).refresh,
-                  ),
-                ),
                 ...widget.header,
                 if (widget.showSearch) ...[
                   TextField(
@@ -192,13 +184,12 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
                 child: catalog.loading
                     ? const CircularProgressIndicator()
                     : catalog.hasMore
-                    ? OutlinedButton(
-                        onPressed: ref
-                            .read(sourceCatalogProvider.notifier)
-                            .more,
-                        child: Text(s.sourceLoadMore),
-                      )
-                    : const SizedBox(height: 16),
+                        ? OutlinedButton(
+                            onPressed:
+                                ref.read(sourceCatalogProvider.notifier).more,
+                            child: Text(s.sourceLoadMore),
+                          )
+                        : const SizedBox(height: 16),
               ),
             ),
           ),
@@ -214,51 +205,51 @@ class SourceWorkCard extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ContentAccessGate(
-    age: work.age,
-    builder: (_) => Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SizedBox(
-                  width: double.infinity,
-                  child: work.artworkUrl == null
-                      ? const ColoredBox(
-                          color: Color(0xff242424),
-                          child: Icon(Icons.graphic_eq, size: 40),
-                        )
-                      : ListeningArtwork(url: work.artworkUrl),
-                ),
+        age: work.age,
+        builder: (_) => Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: work.artworkUrl == null
+                          ? const ColoredBox(
+                              color: Color(0xff242424),
+                              child: Icon(Icons.graphic_eq, size: 40),
+                            )
+                          : ListeningArtwork(url: work.artworkUrl),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    work.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    work.creator ??
+                        sourceNames[work.identity.source] ??
+                        work.identity.source,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${sourceNames[work.identity.source] ?? work.identity.source}${work.language == null ? '' : ' · ${work.language}'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                work.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                work.creator ??
-                    sourceNames[work.identity.source] ??
-                    work.identity.source,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                '${sourceNames[work.identity.source] ?? work.identity.source}${work.language == null ? '' : ' · ${work.language}'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }

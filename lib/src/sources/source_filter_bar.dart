@@ -54,6 +54,13 @@ class _SourceFilterBarState extends ConsumerState<SourceFilterBar> {
         .any((c) => enabled.contains(c.id) && c.supportsOrdering);
     final suggestions =
         ref.watch(sourceSuggestionsProvider(_kind)).valueOrNull ?? const [];
+    final tagNames = ref.watch(tagNamesProvider).valueOrNull;
+    final locale = Localizations.localeOf(context);
+    // Tags show in the app language; the filter keeps the original name.
+    String display(SourceFilterKind kind, String value) =>
+        kind == SourceFilterKind.tag
+            ? localizedTagName(tagNames, value, locale)
+            : value;
     void setOrdering({
       String? order,
       String? sort,
@@ -69,7 +76,7 @@ class _SourceFilterBarState extends ConsumerState<SourceFilterBar> {
     final chips = [
       for (final f in filters)
         InputChip(
-          label: Text('${_kindLabel(s, f.kind)}: ${f.value}'),
+          label: Text('${_kindLabel(s, f.kind)}: ${display(f.kind, f.value)}'),
           onDeleted: () => ref.read(sourceFiltersProvider.notifier).state = [
             for (final x in filters)
               if (x != f) x,
@@ -100,7 +107,13 @@ class _SourceFilterBarState extends ConsumerState<SourceFilterBar> {
             final q = v.text.trim().toLowerCase();
             return q.isEmpty
                 ? const Iterable<String>.empty()
-                : suggestions.where((o) => o.toLowerCase().contains(q)).take(8);
+                : suggestions
+                    .where(
+                      (o) =>
+                          o.toLowerCase().contains(q) ||
+                          display(_kind, o).toLowerCase().contains(q),
+                    )
+                    .take(8);
           },
           onSelected: _add,
           fieldViewBuilder: (context, controller, focus, _) => TextField(
@@ -128,7 +141,7 @@ class _SourceFilterBarState extends ConsumerState<SourceFilterBar> {
                     for (final o in options)
                       ListTile(
                         dense: true,
-                        title: Text(o),
+                        title: Text(display(_kind, o)),
                         onTap: () => onSelected(o),
                       ),
                   ],

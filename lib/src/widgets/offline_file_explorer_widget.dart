@@ -1263,7 +1263,6 @@ class _OfflineFileExplorerWidgetState
       final translationService = TranslationService();
       final translated = await translationService.translate(
         originalName,
-        sourceLang: 'ja',
       );
 
       setState(() {

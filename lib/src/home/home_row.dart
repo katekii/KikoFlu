@@ -7,6 +7,7 @@ import '../sources/source_detail_screen.dart';
 import '../sources/source_models.dart';
 import '../sources/source_providers.dart';
 import '../widgets/content_access_gate.dart';
+import '../widgets/scroll_row.dart';
 
 /// A titled horizontal row of source works. [seeAll] null hides "See all".
 class HomeRow extends ConsumerWidget {
@@ -30,23 +31,16 @@ class HomeRow extends ConsumerWidget {
           .where((w) => ContentAccessGate.permits(context, w.age))
           .toList();
       if (list.isEmpty) return const SizedBox.shrink();
-      body = SizedBox(
+      body = ScrollRow(
         height: height,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: list.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 16),
-          itemBuilder: (_, i) => SizedBox(
-            width: 175,
-            child: SourceWorkCard(
-              work: list[i],
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => list[i].legacyWork != null
-                      ? WorkDetailScreen(work: list[i].legacyWork!)
-                      : SourceDetailScreen(work: list[i]),
-                ),
-              ),
+        itemCount: list.length,
+        itemBuilder: (_, i) => SourceWorkCard(
+          work: list[i],
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => list[i].legacyWork != null
+                  ? WorkDetailScreen(work: list[i].legacyWork!)
+                  : SourceDetailScreen(work: list[i]),
             ),
           ),
         ),

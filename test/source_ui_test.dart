@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Select a source to browse'), findsOneWidget);
   });
 
-  testWidgets('refresh button reloads sources', (tester) async {
+  testWidgets('catalog refresh reloads sources', (tester) async {
     SharedPreferences.setMockInitialValues({});
     var calls = 0;
     await tester.pumpWidget(
@@ -112,7 +112,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(find.text('Source library'), findsNothing);
-    await tester.tap(find.byTooltip('Refresh'));
+    await ProviderScope.containerOf(
+      tester.element(find.byType(SourceCatalogScreen)),
+    ).read(sourceCatalogProvider.notifier).refresh();
     await tester.pumpAndSettle();
     expect(calls, 2);
   });

@@ -30,6 +30,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       ListeningDestination? selected;
       var settingsOpened = false;
+      var refreshed = false;
       String? query, submitted;
       await tester.pumpWidget(
         MaterialApp(
@@ -43,6 +44,7 @@ void main() {
             onOpenSettings: () => settingsOpened = true,
             onSearchChanged: (value) => query = value,
             onSearchSubmitted: (value) => submitted = value,
+            onRefresh: () => refreshed = true,
             body: const Text('Catalog'),
             audienceControl: const Text('R18'),
             player: const SizedBox(height: 64, child: Text('Current track')),
@@ -61,6 +63,8 @@ void main() {
       expect(selected, ListeningDestination.library);
       await tester.tap(find.byTooltip('Settings').first);
       expect(settingsOpened, isTrue);
+      await tester.tap(find.byTooltip('Refresh').first);
+      expect(refreshed, isTrue);
       expect(find.text('Current track'), findsOneWidget);
       expect(
         find.text('Timed subtitles'),

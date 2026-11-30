@@ -1650,7 +1650,6 @@ class _FileExplorerWidgetState extends ConsumerState<FileExplorerWidget> {
         try {
           final translated = await translationService.translate(
             chunks[i],
-            sourceLang: 'ja',
           );
           translatedChunks.add(translated);
         } catch (e) {

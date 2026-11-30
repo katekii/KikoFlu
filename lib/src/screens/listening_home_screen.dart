@@ -6,8 +6,10 @@ import '../providers/history_provider.dart';
 import '../home/home_row.dart';
 import '../home/home_rows.dart';
 import '../sources/source_models.dart';
+import '../sources/source_providers.dart';
 import '../widgets/content_access_gate.dart';
 import '../widgets/listening_work_card.dart';
+import '../widgets/scroll_row.dart';
 import 'login_screen.dart';
 
 class ListeningHomeScreen extends ConsumerWidget {
@@ -23,29 +25,21 @@ class ListeningHomeScreen extends ConsumerWidget {
         .take(8)
         .toList();
     void open(Widget screen) => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => screen));
     final taste = ref.watch(homeTasteProvider);
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            IconButton(
-              tooltip: s.refresh,
-              icon: const Icon(Icons.refresh),
-              onPressed: () => refreshHome(ref),
+        if (!auth.isLoggedIn)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ActionChip(
+              avatar: const Icon(Icons.login, size: 18),
+              label: Text(s.login),
+              onPressed: () => open(const LoginScreen()),
             ),
-            if (!auth.isLoggedIn)
-              ActionChip(
-                avatar: const Icon(Icons.login, size: 18),
-                label: Text(s.login),
-                onPressed: () => open(const LoginScreen()),
-              ),
-          ],
-        ),
+          ),
         if (history.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -54,19 +48,12 @@ class ListeningHomeScreen extends ConsumerWidget {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
-          SizedBox(
+          ScrollRow(
             height: 220 + MediaQuery.textScalerOf(context).scale(64),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: history.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 16),
-              itemBuilder: (_, index) => SizedBox(
-                width: 175,
-                child: ListeningWorkCard(
-                  work: history[index].work,
-                  sourceWork: history[index].sourceWork,
-                ),
-              ),
+            itemCount: history.length,
+            itemBuilder: (_, index) => ListeningWorkCard(
+              work: history[index].work,
+              sourceWork: history[index].sourceWork,
             ),
           ),
         ],
@@ -77,7 +64,13 @@ class ListeningHomeScreen extends ConsumerWidget {
         for (final f in taste)
           HomeRow(
             title: f.kind == SourceFilterKind.tag
-                ? s.homeMoreTag(f.value)
+                ? s.homeMoreTag(
+                    localizedTagName(
+                      ref.watch(tagNamesProvider).valueOrNull,
+                      f.value,
+                      Localizations.localeOf(context),
+                    ),
+                  )
                 : s.homeMoreFrom(f.value),
             works: ref.watch(homeRowProvider(f)),
             seeAll: f,

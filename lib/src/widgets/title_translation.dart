@@ -10,7 +10,7 @@ mixin TitleTranslation<T extends StatefulWidget> on State<T> {
 
   /// Overridden in tests.
   Future<String> translate(String text) =>
-      TranslationService().translate(text, sourceLang: 'ja');
+      TranslationService().translate(text);
 
   Future<void> toggleTitleTranslation(String title) async {
     if (isTranslating) return;

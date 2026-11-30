@@ -20,12 +20,13 @@ import '../widgets/file_tree_view.dart';
 import '../widgets/metadata_search_chip.dart';
 import '../widgets/work_detail/work_cover_frame.dart';
 import '../widgets/work_detail/work_detail_responsive_layout.dart';
-import '../widgets/work_detail/work_detail_section_title.dart';
-import '../widgets/work_detail/work_extra_sections.dart';
 import '../widgets/title_translation.dart';
 import '../widgets/work_detail/work_title_header.dart';
 import '../services/audience_policy.dart';
 import '../services/log_service.dart';
+import '../services/translation_service.dart';
+import '../home/home_row.dart';
+import '../home/home_rows.dart';
 import 'source_models.dart';
 import 'source_providers.dart';
 import 'source_download.dart';
@@ -45,6 +46,38 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
   late Future<SourceDetails> _details;
   SourceWork? _resolvedWork;
   bool _busy = false;
+  Map<String, String>? _fileTranslations;
+  bool _showFileTranslations = false, _translatingFiles = false;
+
+  /// First tap translates every file name; later taps flip back and forth.
+  Future<void> _toggleFileTranslations(List<String> titles) async {
+    if (_translatingFiles) return;
+    if (_fileTranslations != null) {
+      setState(() => _showFileTranslations = !_showFileTranslations);
+      return;
+    }
+    setState(() => _translatingFiles = true);
+    try {
+      final translated = await TranslationService().translateBatch(titles);
+      if (!mounted) return;
+      setState(() {
+        _fileTranslations = {
+          for (var i = 0; i < titles.length && i < translated.length; i++)
+            titles[i]: translated[i],
+        };
+        _showFileTranslations = true;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.of(context).translationFailed('$e'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _translatingFiles = false);
+    }
+  }
+
   void _refresh() => setState(() {
         _details = _load(refresh: true);
       });
@@ -210,13 +243,23 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
         tracks[track.identity.key] = track;
       }
     }
+    final titles = [
+      for (final track in tracks.values) track.title,
+      for (final file in details.files) file.title,
+    ];
+    String shown(String title) =>
+        _showFileTranslations ? (_fileTranslations?[title] ?? title) : title;
     final items = [
       for (final track in tracks.values)
-        {'type': 'audio', 'title': track.title, 'key': track.identity.key},
+        {
+          'type': 'audio',
+          'title': shown(track.title),
+          'key': track.identity.key,
+        },
       for (final file in details.files)
         {
           'type': FileIconUtils.inferFileType(file.title),
-          'title': file.title,
+          'title': shown(file.title),
           'url': file.url,
         },
     ];
@@ -226,7 +269,30 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FileExplorerHeader(title: S.of(context).resourceFiles),
+        FileExplorerHeader(
+          title: S.of(context).resourceFiles,
+          trailing: titles.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: _showFileTranslations
+                      ? S.of(context).showOriginal
+                      : S.of(context).translateTitle,
+                  onPressed: _translatingFiles
+                      ? null
+                      : () => _toggleFileTranslations(titles),
+                  icon: _translatingFiles
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          Icons.translate,
+                          color: _showFileTranslations
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                ),
+        ),
         FileTreeView(
           items: items,
           expandedFolders: const {},
@@ -412,10 +478,11 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
               Widget chip(
                 String label,
                 MetadataChipTone tone,
-                SourceFilterKind kind,
-              ) =>
+                SourceFilterKind kind, {
+                String? display,
+              }) =>
                   MetadataSearchChip(
-                    label: label,
+                    label: display ?? label,
                     searchKeyword: label,
                     searchTypeLabel: '',
                     searchParams: const {},
@@ -431,18 +498,62 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                     borderRadius: 6,
                     fontWeight: FontWeight.w500,
                   );
-              Widget chips(String title, List<Widget> children) =>
+              final colorScheme = Theme.of(context).colorScheme;
+              // Same card as WorkDetailScreen's sections.
+              Widget section(IconData icon, String title, Widget child) => Card(
+                    elevation: 0,
+                    color: colorScheme.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(icon, size: 18, color: colorScheme.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                title,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.primary,
+                                    ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          child,
+                        ],
+                      ),
+                    ),
+                  );
+              Widget chips(
+                      IconData icon, String title, List<Widget> children) =>
                   children.isEmpty
                       ? const SizedBox.shrink()
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            WorkDetailSectionTitle(title),
-                            const SizedBox(height: 8),
-                            Wrap(spacing: 4, runSpacing: 4, children: children),
-                            const SizedBox(height: 16),
-                          ],
+                      : section(
+                          icon,
+                          title,
+                          Wrap(spacing: 4, runSpacing: 4, children: children),
                         );
+              final tagNames = ref.watch(tagNamesProvider).valueOrNull;
+              final locale = Localizations.localeOf(context);
+              final related = <SourceFilter>[
+                for (final name
+                    in (work.credits['voice_actors'] ?? const <String>[])
+                        .take(2))
+                  SourceFilter(SourceFilterKind.va, name),
+                for (final name
+                    in (work.credits['circle'] ?? const <String>[]).take(1))
+                  SourceFilter(SourceFilterKind.circle, name),
+              ];
               return WorkDetailResponsiveLayout(
                 onRefresh: () async => _refresh(),
                 coverBuilder: (context, isLandscape) => WorkCoverFrame(
@@ -487,7 +598,7 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
-                      chips(s.circleAndVaSection, [
+                      chips(Icons.groups, s.circleAndVaSection, [
                         for (final name
                             in work.credits['circle'] ?? const <String>[])
                           chip(
@@ -503,15 +614,22 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                             SourceFilterKind.va,
                           ),
                       ]),
-                      chips(s.tagLabel, [
+                      chips(Icons.label, s.tagLabel, [
                         for (final tag in work.tags)
                           chip(
                             tag,
                             MetadataChipTone.secondary,
                             SourceFilterKind.tag,
+                            display: localizedTagName(tagNames, tag, locale),
                           ),
                       ]),
-                      WorkReleaseDateSection(release: work.release),
+                      if (work.release?.isNotEmpty == true)
+                        section(
+                          Icons.calendar_today,
+                          s.releaseDate,
+                          Text(work.release!.split('T').first),
+                        ),
+                      const SizedBox(height: 8),
                       FilledButton.icon(
                         onPressed: _busy || groups.isEmpty
                             ? null
@@ -524,6 +642,17 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                       ),
                       const SizedBox(height: 16),
                       _fileList(details, groups, library, downloader),
+                      for (final filter in related)
+                        HomeRow(
+                          title: s.homeMoreFrom(filter.value),
+                          works: ref.watch(homeRowProvider(filter)).whenData(
+                                (list) => [
+                                  for (final w in list)
+                                    if (w.identity != work.identity) w,
+                                ],
+                              ),
+                          seeAll: filter,
+                        ),
                     ],
                   ),
                 ),
