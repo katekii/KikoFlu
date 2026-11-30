@@ -220,10 +220,13 @@ void main() {
       tester,
       filters: const [SourceFilter(SourceFilterKind.tag, 'x')],
     );
-    expect(find.byType(InputChip), findsNothing);
+    // Active filters stay visible; only the add field collapses.
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(find.byType(RawAutocomplete<String>), findsNothing);
     await tester.tap(find.text('Filters (1)'));
     await tester.pumpAndSettle();
     expect(find.byType(InputChip), findsOneWidget);
+    expect(find.byType(RawAutocomplete<String>), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
