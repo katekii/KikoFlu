@@ -181,7 +181,10 @@ class LyricController extends StateNotifier<LyricState> {
         }
       }
 
-      final lyricFile = _findLyricFile(track, allFiles);
+      // Source tracks never match the Kikoeru file list (it belongs to
+      // another work); they fall through to library/generated lookups only.
+      final isSource = track.sourceKey != null || (track.workId ?? 0) < 0;
+      final lyricFile = isSource ? null : _findLyricFile(track, allFiles);
 
       if (lyricFile == null) {
         if (!isLibraryFirst) {
