@@ -143,6 +143,11 @@ void main() {
     final shell = tester.widget<ListeningShell>(find.byType(ListeningShell));
     expect(shell.destination, ListeningDestination.search);
     expect(shell.searchController!.text, '');
+    // Typed but not yet debounced into the (already empty) provider.
+    shell.searchController!.text = 'typed';
+    container.read(searchRequestProvider.notifier).state = filter;
+    await tester.pumpAndSettle();
+    expect(shell.searchController!.text, '');
   });
 }
 

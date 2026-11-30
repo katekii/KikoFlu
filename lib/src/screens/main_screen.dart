@@ -84,6 +84,7 @@ class _ListeningMainState extends ConsumerState<_ListeningMain> {
       Navigator.of(context).popUntil((route) => route.isFirst);
       setState(() => _destination = ListeningDestination.search);
       _searchDebounce?.cancel();
+      _search.clear();
       ref.read(sourceFiltersProvider.notifier).state = [request];
       ref.read(sourceSearchProvider.notifier).state = '';
       ref.read(searchRequestProvider.notifier).state = null;
