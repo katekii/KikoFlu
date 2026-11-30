@@ -9,7 +9,6 @@ import '../widgets/content_access_gate.dart';
 import 'source_models.dart';
 import 'source_providers.dart';
 import 'source_detail_screen.dart';
-import 'source_library_screen.dart';
 
 class SourceCatalogScreen extends ConsumerStatefulWidget {
   const SourceCatalogScreen({
@@ -73,6 +72,14 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
             sliver: SliverList.list(
               children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    tooltip: s.refresh,
+                    icon: const Icon(Icons.refresh),
+                    onPressed: ref.read(sourceCatalogProvider.notifier).refresh,
+                  ),
+                ),
                 ...widget.header,
                 if (widget.showSearch) ...[
                   TextField(
@@ -120,11 +127,6 @@ class _SourceCatalogScreenState extends ConsumerState<SourceCatalogScreen> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    TextButton.icon(
-                      onPressed: () => _open(const SourceLibraryScreen()),
-                      icon: const Icon(Icons.download_done),
-                      label: Text(s.sourceLibrary),
-                    ),
                     TextButton(
                       onPressed: () => _open(
                         const Scaffold(body: SafeArea(child: SearchScreen())),

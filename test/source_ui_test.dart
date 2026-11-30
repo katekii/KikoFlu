@@ -85,4 +85,44 @@ void main() {
     await pumpCatalog(tester);
     expect(find.text('Select a source to browse'), findsOneWidget);
   });
+
+  testWidgets('refresh button reloads sources', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    var calls = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sourceConnectorsProvider.overrideWithValue(<SourceConnector>[
+            FakeSource('kikoeru', (_) async {
+              calls++;
+              return const SourcePage([]);
+            }),
+          ]),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          home: Scaffold(body: SourceCatalogScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.text('Source library'), findsNothing);
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
+
+  test('saved catalog language is ignored on load', () async {
+    SharedPreferences.setMockInitialValues({'catalog_language_v1': 'ja'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(sourceSelectionProvider);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    final selection = container.read(sourceSelectionProvider);
+    expect(selection.ready, isTrue);
+    expect(selection.language, isNull);
+  });
 }

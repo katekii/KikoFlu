@@ -132,11 +132,7 @@ class _ListeningMainState extends ConsumerState<_ListeningMain> {
                 children: [
                   HeroMode(
                     enabled: _destination == ListeningDestination.home,
-                    child: ListeningHomeScreen(
-                      onOpenLibrary: () => setState(
-                        () => _destination = ListeningDestination.library,
-                      ),
-                    ),
+                    child: const ListeningHomeScreen(),
                   ),
                   HeroMode(
                     enabled: _destination == ListeningDestination.search,

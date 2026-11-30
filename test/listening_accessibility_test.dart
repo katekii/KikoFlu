@@ -97,25 +97,6 @@ void main() {
     }
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  testWidgets('offline library entry is available without an account', (tester) async {
-    var opened = false;
-    await tester.pumpWidget(ProviderScope(overrides: [
-      authProvider.overrideWith((_) => _Auth(false)),
-      worksProvider.overrideWith((_) => _Works()),
-      historyProvider.overrideWith((_) => _History()),
-    ], child: MaterialApp(
-      locale: const Locale('en'), supportedLocales: S.supportedLocales,
-      localizationsDelegates: S.localizationsDelegates,
-      theme: buildListeningTheme(AudienceMode.general, const Locale('en')),
-      home: AudienceScope(state: const AudienceState(ready: true),
-        child: Scaffold(body: ListeningHomeScreen(onOpenLibrary: () => opened = true))),
-    )));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open offline library'));
-    expect(opened, isTrue);
-    expect(find.text('Login'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
   for (final size in [
     const Size(390, 844),
     const Size(900, 700),
@@ -130,7 +111,6 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final audio = _Audio();
-          var libraryOpened = false;
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
@@ -183,9 +163,7 @@ void main() {
                           mode == AudienceMode.general ? 'General' : 'R18',
                         ),
                       ),
-                      body: ListeningHomeScreen(
-                        onOpenLibrary: () => libraryOpened = true,
-                      ),
+                      body: const ListeningHomeScreen(),
                       player: const ListeningPlayer(),
                       rightPanel: const ListeningNowPlayingPanel(),
                     ),
@@ -201,8 +179,6 @@ void main() {
           }
           await tester.tap(find.byTooltip('Pause').first);
           expect(audio.pauses, 1);
-          await tester.tap(find.text('Open offline library'));
-          expect(libraryOpened, isTrue);
           await tester.pumpAndSettle();
           if (const bool.fromEnvironment('KIKOFLU_CAPTURE')) {
             await tester.runAsync(() async {

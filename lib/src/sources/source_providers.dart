@@ -56,12 +56,11 @@ class SourceSelectionNotifier extends StateNotifier<SourceSelection> {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted || revision != _revision) return;
     final selected = prefs.getStringList('catalog_sources_v1');
-    final language = prefs.getString('catalog_language_v1');
     state = SourceSelection(
       enabled: selected == null
           ? state.enabled
           : selected.where(sourceNames.containsKey).toSet(),
-      language: ['en', 'ja'].contains(language) ? language : null,
+      // Language filter has no UI now; a saved value would filter silently.
       ready: true,
     );
   }

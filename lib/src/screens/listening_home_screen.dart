@@ -4,14 +4,12 @@ import '../../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/history_provider.dart';
 import '../sources/source_catalog_screen.dart';
-import '../sources/source_library_screen.dart';
 import '../widgets/content_access_gate.dart';
 import '../widgets/listening_work_card.dart';
 import 'login_screen.dart';
 
 class ListeningHomeScreen extends ConsumerWidget {
-  const ListeningHomeScreen({super.key, required this.onOpenLibrary});
-  final VoidCallback onOpenLibrary;
+  const ListeningHomeScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
@@ -32,16 +30,6 @@ class ListeningHomeScreen extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            ActionChip(
-              avatar: const Icon(Icons.download_done, size: 18),
-              label: Text(s.listeningOfflineLibrary),
-              onPressed: onOpenLibrary,
-            ),
-            ActionChip(
-              avatar: const Icon(Icons.library_music, size: 18),
-              label: Text(s.sourceLibrary),
-              onPressed: () => open(const SourceLibraryScreen()),
-            ),
             if (!auth.isLoggedIn)
               ActionChip(
                 avatar: const Icon(Icons.login, size: 18),
