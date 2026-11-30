@@ -68,4 +68,32 @@ void main() {
     expect(f.length, 3);
     expect(f[2], const SourceFilter(SourceFilterKind.circle, 'C'));
   });
+
+  test('duplicate tag on one work counts once', () {
+    final f = tasteFilters([
+      rec(1, tags: ['Dup', ' dup '], ms: 100),
+      rec(2, tags: ['Other'], ms: 150),
+      rec(3),
+    ], tags: 1);
+    expect(f.first, const SourceFilter(SourceFilterKind.tag, 'Other'));
+  });
+
+  test('prefers VA over circle when VAs exist', () {
+    final f = tasteFilters([
+      rec(1, tags: ['a', 'b'], vas: ['V'], circle: 'C'),
+      rec(2, circle: 'C'),
+      rec(3),
+    ]);
+    expect(f[2], const SourceFilter(SourceFilterKind.va, 'V'));
+    expect(f.any((x) => x.kind == SourceFilterKind.circle), isFalse);
+  });
+
+  test('winning casing comes from a later, heavier record', () {
+    final f = tasteFilters([
+      rec(1, tags: ['whisper'], ms: 100),
+      rec(2, tags: ['WHISPER'], ms: 900),
+      rec(3),
+    ]);
+    expect(f.first, const SourceFilter(SourceFilterKind.tag, 'WHISPER'));
+  });
 }

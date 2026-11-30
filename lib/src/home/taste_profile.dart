@@ -13,13 +13,9 @@ List<SourceFilter> tasteFilters(
   final tagScores = _Scores(), vaScores = _Scores(), circleScores = _Scores();
   for (final r in history) {
     final ms = r.totalListenedMs < 1 ? 1 : r.totalListenedMs;
-    for (final t in r.work.tags ?? const []) {
-      tagScores.add(t.name, ms);
-    }
-    for (final v in r.work.vas ?? const []) {
-      vaScores.add(v.name, ms);
-    }
-    circleScores.add(r.work.name, ms);
+    tagScores.addAll([for (final t in r.work.tags ?? const []) t.name], ms);
+    vaScores.addAll([for (final v in r.work.vas ?? const []) v.name], ms);
+    circleScores.addAll([r.work.name], ms);
   }
 
   final vaTop = vaScores.top(vas);
@@ -36,9 +32,16 @@ class _Scores {
   final _total = <String, int>{}; // normalized name -> score
   final _casing = <String, Map<String, int>>{}; // normalized -> shown -> score
 
-  void add(String? name, int ms) {
-    final shown = name?.trim() ?? '';
-    if (shown.isEmpty) return;
+  /// One work adds its weight once per distinct normalized name.
+  void addAll(Iterable<String?> names, int ms) {
+    final seen = <String>{};
+    for (final n in names) {
+      final shown = n?.trim() ?? '';
+      if (shown.isNotEmpty && seen.add(shown.toLowerCase())) _add(shown, ms);
+    }
+  }
+
+  void _add(String shown, int ms) {
     final key = shown.toLowerCase();
     _total[key] = (_total[key] ?? 0) + ms;
     final c = _casing.putIfAbsent(key, () => {});
