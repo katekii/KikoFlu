@@ -128,6 +128,19 @@ void main() {
       _rec(3, tags: ['x']),
     ]);
     expect(find.text('More x'), findsOneWidget);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    expect(
+      find.ancestor(
+        of: find.text('More x'),
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.header == true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('See all, More x'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('see all opens search', (tester) async {

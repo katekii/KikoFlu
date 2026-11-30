@@ -10,7 +10,8 @@ import '../widgets/content_access_gate.dart';
 
 /// A titled horizontal row of source works. [seeAll] null hides "See all".
 class HomeRow extends ConsumerWidget {
-  const HomeRow({super.key, required this.title, required this.works, this.seeAll});
+  const HomeRow(
+      {super.key, required this.title, required this.works, this.seeAll});
   final String title;
   final AsyncValue<List<SourceWork>> works;
   final SourceFilter? seeAll;
@@ -59,16 +60,28 @@ class HomeRow extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                child: Semantics(
+                  container: true,
+                  header: true,
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
               ),
               if (seeAll != null)
-                TextButton(
-                  onPressed: () =>
+                Semantics(
+                  container: true,
+                  label: '${S.of(context).homeSeeAll}, $title',
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: () =>
                       ref.read(searchRequestProvider.notifier).state = seeAll,
-                  child: Text(S.of(context).homeSeeAll),
+                  child: TextButton(
+                    onPressed: () =>
+                        ref.read(searchRequestProvider.notifier).state = seeAll,
+                    child: Text(S.of(context).homeSeeAll),
+                  ),
                 ),
             ],
           ),
