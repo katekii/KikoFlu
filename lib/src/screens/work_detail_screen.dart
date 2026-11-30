@@ -23,7 +23,7 @@ import '../widgets/responsive_dialog.dart';
 import '../widgets/work_bookmark_manager.dart';
 import '../widgets/review_progress_dialog.dart';
 import '../widgets/rating_detail_popup.dart';
-import '../services/translation_service.dart';
+import '../widgets/title_translation.dart';
 import '../providers/work_detail_display_provider.dart';
 import '../widgets/privacy_blur_cover.dart';
 import '../widgets/work_detail/tag_vote_dialog.dart';
@@ -48,7 +48,8 @@ class WorkDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<WorkDetailScreen> createState() => _WorkDetailScreenState();
 }
 
-class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
+class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen>
+    with TitleTranslation<WorkDetailScreen> {
   Work? _detailedWork;
   String? _errorMessage;
   bool _showHDImage = false;
@@ -58,10 +59,6 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
   bool _isUpdatingProgress = false;
   bool _isOpeningFileSelection = false;
   bool _isOpeningProgressDialog = false;
-
-  String? _translatedTitle;
-  bool _showTranslation = false;
-  bool _isTranslating = false;
 
   @override
   void initState() {
@@ -96,51 +93,6 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
       }
     } catch (e) {
       LogService.instance.warning('HD image preload failed: $e', tag: 'UI');
-    }
-  }
-
-  Future<void> _translateTitle() async {
-    if (_isTranslating) return;
-
-    final work = _detailedWork ?? widget.work;
-
-    if (_translatedTitle != null) {
-      setState(() {
-        _showTranslation = !_showTranslation;
-      });
-      return;
-    }
-
-    setState(() {
-      _isTranslating = true;
-    });
-
-    try {
-      final translationService = TranslationService();
-      final translated =
-          await translationService.translate(work.title, sourceLang: 'ja');
-
-      if (mounted) {
-        setState(() {
-          _translatedTitle = translated;
-          _showTranslation = true;
-          _isTranslating = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isTranslating = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(S.of(context).translationFailed(e.toString())),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
     }
   }
 
@@ -765,8 +717,8 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
               final displaySettings = ref.watch(workDetailDisplayProvider);
               return GestureDetector(
                 onLongPress: () => _copyToClipboard(
-                  _showTranslation && _translatedTitle != null
-                      ? _translatedTitle!
+                  showTranslation && translatedTitle != null
+                      ? translatedTitle!
                       : work.title,
                   S.of(context).titleLabel,
                 ),
@@ -774,8 +726,8 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: _showTranslation && _translatedTitle != null
-                            ? _translatedTitle
+                        text: showTranslation && translatedTitle != null
+                            ? translatedTitle
                             : work.title,
                       ),
                       if (displaySettings.showExternalLinks &&
@@ -803,12 +755,16 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
                           child: Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: MouseRegion(
-                              cursor: _isTranslating
+                              cursor: isTranslating
                                   ? SystemMouseCursors.basic
                                   : SystemMouseCursors.click,
                               child: GestureDetector(
-                                onTap: _isTranslating ? null : _translateTitle,
-                                child: _isTranslating
+                                onTap: isTranslating
+                                    ? null
+                                    : () => toggleTitleTranslation(
+                                          (_detailedWork ?? widget.work).title,
+                                        ),
+                                child: isTranslating
                                     ? SizedBox(
                                         width: 16,
                                         height: 16,
@@ -820,7 +776,7 @@ class _WorkDetailScreenState extends ConsumerState<WorkDetailScreen> {
                                     : Icon(
                                         Icons.g_translate,
                                         size: 18,
-                                        color: _showTranslation
+                                        color: showTranslation
                                             ? colorScheme.primary
                                             :colorScheme.onSurface
                                                 .withValues(alpha: 0.6),

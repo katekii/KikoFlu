@@ -21,6 +21,7 @@ import '../widgets/work_detail/work_cover_frame.dart';
 import '../widgets/work_detail/work_detail_responsive_layout.dart';
 import '../widgets/work_detail/work_detail_section_title.dart';
 import '../widgets/work_detail/work_extra_sections.dart';
+import '../widgets/title_translation.dart';
 import '../widgets/work_detail/work_title_header.dart';
 import '../services/audience_policy.dart';
 import '../services/log_service.dart';
@@ -38,7 +39,8 @@ class SourceDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<SourceDetailScreen> createState() => _SourceDetailScreenState();
 }
 
-class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen> {
+class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
+    with TitleTranslation<SourceDetailScreen> {
   late Future<SourceDetails> _details;
   SourceWork? _resolvedWork;
   bool _busy = false;
@@ -460,7 +462,10 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen> {
                     children: [
                       WorkTitleHeader(
                         title: work.title,
-                        showTranslateButton: false,
+                        translatedTitle: translatedTitle,
+                        showTranslation: showTranslation,
+                        isTranslating: isTranslating,
+                        onTranslate: () => toggleTitleTranslation(work.title),
                         showExternalLink: true,
                         onOpenExternalLink: () => launchUrl(
                           Uri.parse(work.pageUrl),
