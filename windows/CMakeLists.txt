@@ -56,6 +56,11 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+# whisper_ggml_plus vendors ggml, whose install() rules use relative paths
+# under CMAKE_INSTALL_PREFIX (a $<TARGET_FILE_DIR> genex here, not a valid
+# dir at install time). Send those leftovers to a scratch dir; the bundle's
+# own rules below use absolute destinations and are unaffected.
+install(CODE "set(CMAKE_INSTALL_PREFIX \"${CMAKE_BINARY_DIR}/vendored_install\")")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
