@@ -99,7 +99,7 @@ class PlayerCoverWidget extends StatelessWidget {
                                 : CachedNetworkImage(
                                     imageUrl: (workCoverUrl ?? track.artworkUrl)!,
                                     httpHeaders: CookieService.coverHttpHeaders(),
-                                    cacheKey: track.workId != null
+                                    cacheKey: (track.workId ?? 0) > 0
                                         ? 'work_cover_${track.workId}'
                                         : null,
                                     fit: BoxFit.cover,

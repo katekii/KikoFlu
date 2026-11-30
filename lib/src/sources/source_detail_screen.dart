@@ -45,8 +45,8 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
   SourceWork? _resolvedWork;
   bool _busy = false;
   void _refresh() => setState(() {
-    _details = _load(refresh: true);
-  });
+        _details = _load(refresh: true);
+      });
   @override
   void initState() {
     super.initState();
@@ -96,7 +96,9 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
       final audioTracks = <AudioTrack>[];
       for (final item in queue) {
         final local = await library.localPath(item);
-        final audio = item.toAudioTrack();
+        final audio = item.toAudioTrack().copyWith(
+              workId: syntheticWorkId(details.work.identity.key),
+            );
         audioTracks.add(
           local == null
               ? audio
@@ -104,21 +106,21 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
         );
       }
       if (!_allowed(track.age)) return;
-      await ref
-          .read(audioPlayerControllerProvider.notifier)
-          .playTracks(audioTracks, startIndex: queue.indexOf(track));
-      // Best effort; a history failure must not break playback or resume seek.
+      // Written before play so PlaybackHistoryService finds the row for the
+      // synthetic workId. Best effort; a failure must not break playback.
       try {
-        await ref
-            .read(historyProvider.notifier)
-            .addOrUpdate(
+        await ref.read(historyProvider.notifier).addOrUpdate(
               sourceWorkToHistoryWork(details.work),
               sourceWork: details.work,
             );
       } catch (e) {
-        LogService.instance.warning('Failed to record source history: $e',
-            tag: 'Playback');
+        LogService.instance
+            .warning('Failed to record source history: $e', tag: 'Playback');
       }
+      if (!_allowed(track.age)) return;
+      await ref
+          .read(audioPlayerControllerProvider.notifier)
+          .playTracks(audioTracks, startIndex: queue.indexOf(track));
       final player = ref.read(audioPlayerServiceProvider);
       final position = library.positionMs(track.identity.key);
       if (_allowed(track.age) &&
@@ -201,8 +203,7 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
   ) {
     final tracks = <String, SourceTrack>{};
     for (final group in groups) {
-      final preferred =
-          library?.preferredVariant(group) ??
+      final preferred = library?.preferredVariant(group) ??
           DuplicateSelector.preferred(group);
       for (final track in [preferred, ...group.where((t) => t != preferred)]) {
         tracks[track.identity.key] = track;
@@ -247,8 +248,7 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                     .value
                     ?.error;
                 final info = [
-                  if (track.duration != null)
-                    formatDuration(track.duration!),
+                  if (track.duration != null) formatDuration(track.duration!),
                   if (track.bitrate != null)
                     '${track.codec ?? ''} ${(track.bitrate! / 1000).round()} kb/s'
                         .trim(),
@@ -294,9 +294,8 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          value: download!.progress > 0
-                              ? download.progress
-                              : null,
+                          value:
+                              download!.progress > 0 ? download.progress : null,
                         ),
                       ),
                     if (track.downloadable)
@@ -362,9 +361,9 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
             title: Text(
               (_resolvedWork ?? widget.work).catalogCode ?? widget.work.title,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
             ),
             backgroundColor: Colors.transparent,
             elevation: 0,
@@ -420,8 +419,9 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                     searchTypeLabel: '',
                     searchParams: const {},
                     chipTone: tone,
-                    onTap: () => ref.read(searchRequestProvider.notifier).state =
-                        SourceFilter(kind, label),
+                    onTap: () => ref
+                        .read(searchRequestProvider.notifier)
+                        .state = SourceFilter(kind, label),
                     fontSize: 12,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -432,16 +432,16 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                   );
               Widget chips(String title, List<Widget> children) =>
                   children.isEmpty
-                  ? const SizedBox.shrink()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        WorkDetailSectionTitle(title),
-                        const SizedBox(height: 8),
-                        Wrap(spacing: 4, runSpacing: 4, children: children),
-                        const SizedBox(height: 16),
-                      ],
-                    );
+                      ? const SizedBox.shrink()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            WorkDetailSectionTitle(title),
+                            const SizedBox(height: 8),
+                            Wrap(spacing: 4, runSpacing: 4, children: children),
+                            const SizedBox(height: 16),
+                          ],
+                        );
               return WorkDetailResponsiveLayout(
                 onRefresh: () async => _refresh(),
                 coverBuilder: (context, isLandscape) => WorkCoverFrame(
@@ -512,9 +512,9 @@ class _SourceDetailScreenState extends ConsumerState<SourceDetailScreen>
                         onPressed: _busy || groups.isEmpty
                             ? null
                             : () => _play(
-                                library?.preferredVariant(groups.first) ??
-                                    DuplicateSelector.preferred(groups.first),
-                              ),
+                                  library?.preferredVariant(groups.first) ??
+                                      DuplicateSelector.preferred(groups.first),
+                                ),
                         icon: const Icon(Icons.play_arrow),
                         label: Text(s.playAll),
                       ),

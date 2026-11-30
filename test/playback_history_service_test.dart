@@ -3,6 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kikoeru_flutter/src/services/playback_history_service.dart';
 import 'package:kikoeru_flutter/src/models/work.dart';
 import 'package:kikoeru_flutter/src/models/audio_track.dart';
+import 'package:kikoeru_flutter/src/models/history_record.dart';
+import 'package:kikoeru_flutter/src/services/history_database.dart';
+import 'package:kikoeru_flutter/src/sources/source_history.dart';
+import 'package:kikoeru_flutter/src/sources/source_models.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Work _makeWork(int id, {String title = 'Test Work'}) {
   return Work.fromJson({
@@ -313,6 +318,75 @@ void main() {
         FlushReason.appBackground,
         FlushReason.dispose,
       ]));
+    });
+  });
+
+  group('PlaybackHistoryService - source works (negative ids)', () {
+    const source = SourceWork(
+      identity: SourceIdentity('asmr18', 'x', 'p1'),
+      title: 'S',
+      pageUrl: 'u',
+    );
+    final id = syntheticWorkId(source.identity.key);
+    late PlaybackHistoryService service;
+    late List<int> fetched;
+
+    setUp(() async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 4,
+          onCreate: HistoryDatabase.createSchema,
+        ),
+      );
+      HistoryDatabase.databaseForTest = db;
+      PlaybackHistoryService.resetForTest();
+      service = PlaybackHistoryService.instance;
+      fetched = [];
+      service.onFetchWork = (workId) async {
+        fetched.add(workId);
+        throw StateError('must not reach the API');
+      };
+    });
+
+    tearDown(() async {
+      PlaybackHistoryService.resetForTest();
+      await (await HistoryDatabase.instance.database).close();
+      HistoryDatabase.databaseForTest = null;
+    });
+
+    test('existing row accrues listen time without fetching', () async {
+      await HistoryDatabase.instance.addOrUpdate(
+        HistoryRecord(
+          work: sourceWorkToHistoryWork(source),
+          lastPlayedTime: DateTime(2026),
+          totalListenedMs: 1000,
+          sourceWork: source,
+        ),
+      );
+      await service.ensureWorkForTest(id);
+      expect(service.currentWork?.id, id);
+
+      service.setSessionForTest(
+        workId: id,
+        work: service.currentWork!,
+        track: _makeTrack(id),
+        sessionListenedMs: 4000,
+      );
+      await service.onSeekCommitted(const Duration(seconds: 7));
+
+      final row = await HistoryDatabase.instance.getHistoryByWorkId(id);
+      expect(row!.totalListenedMs, 5000);
+      expect(row.lastPositionMs, 7000);
+      expect(row.sourceWork?.identity.key, source.identity.key);
+      expect(fetched, isEmpty);
+    });
+
+    test('missing row is skipped, never fetched', () async {
+      await service.ensureWorkForTest(id);
+      expect(service.currentWork, isNull);
+      expect(fetched, isEmpty);
     });
   });
 }

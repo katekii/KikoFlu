@@ -226,7 +226,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       await _service.updateQueue([track]);
       await _service.play();
     }
-    if (track.workId != null) {
+    if ((track.workId ?? 0) > 0) {
       try {
         final api = _ref.read(kikoeruApiServiceProvider);
         final json = await api.getWork(track.workId!);
@@ -338,7 +338,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     final tracks = _service.queue;
     final workIds = tracks
         .map((t) => t.workId)
-        .where((id) => id != null)
+        .where((id) => id != null && id > 0)
         .cast<int>()
         .toSet()
         .toList();

@@ -64,7 +64,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
         if (track.artworkUrl != null &&
             track.artworkUrl!.startsWith('file://')) {
           workCoverUrl = track.artworkUrl;
-        } else if (track.workId != null) {
+        } else if ((track.workId ?? 0) > 0) {
           if (host.isNotEmpty) {
             var normalizedHost = host;
             if (!normalizedHost.startsWith('http://') &&
@@ -365,7 +365,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
                     : CachedNetworkImage(
                         imageUrl: (workCoverUrl ?? track.artworkUrl)!,
                         httpHeaders: CookieService.coverHttpHeaders(token: token),
-                        cacheKey: track.workId != null
+                        cacheKey: (track.workId ?? 0) > 0
                             ? 'work_cover_${track.workId}'
                             : null,
                         fit: BoxFit.cover,

@@ -13,11 +13,15 @@ int syntheticWorkId(String identityKey) {
 }
 
 Work sourceWorkToHistoryWork(SourceWork w) => Work(
-  id: syntheticWorkId(w.identity.key),
-  title: w.title,
-  name: w.creator,
-  tags: [for (final t in w.tags) Tag(id: 0, name: t)],
-  age: w.age,
-  release: w.release,
-  images: w.artworkUrl == null ? null : [w.artworkUrl!],
-);
+      id: syntheticWorkId(w.identity.key),
+      title: w.title,
+      name: w.creator,
+      tags: [for (final t in w.tags) Tag(id: 0, name: t)],
+      vas: [
+        for (final n in w.credits['voice_actors'] ?? const <String>[])
+          Va(id: '', name: n),
+      ],
+      age: w.age,
+      release: w.release,
+      images: w.artworkUrl == null ? null : [w.artworkUrl!],
+    );

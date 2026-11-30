@@ -141,6 +141,12 @@ class PlaybackHistoryService {
       return;
     }
 
+    // Negative ids are source works; the Kikoeru API can't resolve them.
+    if (workId < 0) {
+      _currentWork = null;
+      return;
+    }
+
     if (onFetchWork != null) {
       try {
         _currentWork = await onFetchWork!(workId);
@@ -190,8 +196,9 @@ class PlaybackHistoryService {
     final now = DateTime.now();
 
     int accumulatedMs = _sessionListenedMs;
+    HistoryRecord? existing;
     try {
-      final existing =
+      existing =
           await HistoryDatabase.instance.getHistoryByWorkId(_currentWork!.id);
       if (existing != null) {
         accumulatedMs += existing.totalListenedMs;
@@ -209,6 +216,7 @@ class PlaybackHistoryService {
       playlistIndex: _playlistIndex,
       playlistTotal: _playlistTotal,
       totalListenedMs: accumulatedMs,
+      sourceWork: existing?.sourceWork,
     );
 
     try {
@@ -263,12 +271,17 @@ class PlaybackHistoryService {
     required Work work,
     AudioTrack? track,
     int positionMs = 0,
+    int sessionListenedMs = 0,
   }) {
     _currentWorkId = workId;
     _currentWork = work;
     _currentTrack = track;
     _lastKnownPositionMs = positionMs;
     _lastPersistedPositionMs = 0;
+    _sessionListenedMs = sessionListenedMs;
     _dirty = false;
   }
+
+  /// 仅用于测试：走 track change 时的 Work 解析路径
+  Future<void> ensureWorkForTest(int workId) => _ensureWork(workId);
 }

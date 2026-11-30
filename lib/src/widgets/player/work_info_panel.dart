@@ -12,6 +12,7 @@ import '../../services/cache_service.dart';
 import '../../services/log_service.dart';
 import '../../utils/file_icon_utils.dart';
 import '../va_chip.dart';
+import '../work_navigation.dart';
 import '../tag_chip.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -23,6 +24,8 @@ Future<void> showWorkInfoPanel(
   WidgetRef ref,
   AudioTrack currentTrack,
 ) async {
+  final id = currentTrack.workId;
+  if (id != null && id < 0) return openSourceWorkById(context, id);
   final Work? work = await _fetchWork(ref, currentTrack.workId);
   if (!context.mounted || work == null) return;
 

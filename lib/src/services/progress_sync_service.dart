@@ -49,6 +49,8 @@ class ProgressSyncService {
 
   /// Called when a new work/track starts playing.
   void onTrackStarted(int workId) {
+    // Source works (negative ids) have no Kikoeru progress to sync.
+    if (workId < 0) return onTrackEnded();
     if (!_enabled) return;
     _currentWorkId = workId;
     _lastSyncedPositionMs = 0;

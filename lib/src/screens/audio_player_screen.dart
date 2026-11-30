@@ -34,6 +34,7 @@ import '../services/ai_model_service.dart';
 import '../services/streaming_speed_tracker.dart';
 import '../providers/ai_settings_provider.dart';
 import '../widgets/ai_model_picker_dialog.dart';
+import '../widgets/work_navigation.dart';
 import 'package:whisper_ggml_plus/whisper_ggml_plus.dart';
 
 /// 音频播放器主屏幕
@@ -711,6 +712,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
   }
 
   Future<void> _loadCurrentProgress(int workId) async {
+    if (workId < 0) return; // source work: no Kikoeru record
     try {
       final apiService = ref.read(kikoeruApiServiceProvider);
       final workData = await apiService.getWork(workId);
@@ -728,6 +730,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
   /// is instant. Iterates at most 2 pages (40 works) — covers the vast
   /// majority of users without excessive API calls.
   Future<void> _checkFavoriteStatus(int workId) async {
+    if (workId < 0) return; // source work: no Kikoeru favorite
     if (_favoriteCache.containsKey(workId)) {
       final cached = _favoriteCache[workId]!;
       if (mounted && cached != _isFavorited) {
@@ -868,7 +871,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
 
   String? _buildWorkCoverUrl(int? workId, String? artworkUrl) {
     if (artworkUrl != null && artworkUrl.startsWith('file://')) return artworkUrl;
-    if (workId == null) return null;
+    if (workId == null || workId < 0) return null;
     final authState = ref.read(authProvider);
     final host = authState.host ?? '';
     final token = authState.token ?? '';
@@ -1255,7 +1258,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
         imageUrl: coverUrl,
         fit: BoxFit.cover,
         memCacheWidth: 720,
-        cacheKey: track.workId != null
+        cacheKey: (track.workId ?? 0) > 0
             ? 'work_cover_${track.workId}'
             : null,
         imageBuilder: (context, imageProvider) {
@@ -1389,7 +1392,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      if (track.workId != null)
+                      if ((track.workId ?? 0) > 0)
                         _buildFavoriteButton(track.workId!),
                     ],
                   ),
@@ -1477,7 +1480,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
               currentProgress: _currentProgress,
               gradientColors: _gradientColors,
               onGradientRefresh: _handleRefreshGradient,
-              onMarkPressed: track.workId != null
+              onMarkPressed: (track.workId ?? 0) > 0
                   ? () => _showMarkDialog(context, track.workId!, track.title)
                   : null,
               onDetailPressed: track.workId != null
@@ -1632,7 +1635,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis),
                               ),
-                              if (track.workId != null) ...[const SizedBox(width: 6), _buildFavoriteButton(track.workId!)],
+                              if ((track.workId ?? 0) > 0) ...[const SizedBox(width: 6), _buildFavoriteButton(track.workId!)],
                             ],
                           ),
                         ),
@@ -1702,7 +1705,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
                             currentProgress: _currentProgress,
                             gradientColors: _gradientColors,
                             onGradientRefresh: _handleRefreshGradient,
-                            onMarkPressed: track.workId != null
+                            onMarkPressed: (track.workId ?? 0) > 0
                                 ? () => _showMarkDialog(
                                     context, track.workId!, track.title)
                                 : null,
@@ -1970,6 +1973,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen>
   }
 
   Future<void> _navigateToWorkDetail(BuildContext context, int workId) async {
+    if (workId < 0) return openSourceWorkById(context, workId);
     try {
       if (context.mounted) {
         showDialog(context: context, barrierDismissible: false,

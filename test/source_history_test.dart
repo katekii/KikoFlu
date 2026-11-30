@@ -55,6 +55,21 @@ void main() {
     expect(cover, isNot(contains('/api/cover/')));
   });
 
+  test('sourceWorkToHistoryWork maps voice actors', () {
+    const w = SourceWork(
+      identity: SourceIdentity('asmr18', 'x', 'va'),
+      title: 'T',
+      pageUrl: 'u',
+      credits: {
+        'voice_actors': ['A', 'B'],
+      },
+    );
+    expect(
+      [for (final v in sourceWorkToHistoryWork(w).vas!) v.name],
+      ['A', 'B'],
+    );
+  });
+
   test('history record round-trips sourceWork', () {
     final r = HistoryRecord(
       work: sourceWorkToHistoryWork(_work),
@@ -68,7 +83,8 @@ void main() {
   });
 
   test('v3 database upgrades and keeps rows', () async {
-    final path = '${Directory.systemTemp.path}/hist_v3_${DateTime.now().microsecondsSinceEpoch}.db';
+    final path =
+        '${Directory.systemTemp.path}/hist_v3_${DateTime.now().microsecondsSinceEpoch}.db';
     final v3 = await databaseFactoryFfi.openDatabase(
       path,
       options: OpenDatabaseOptions(
@@ -90,9 +106,11 @@ void main() {
     await v3.close();
     final v4 = await databaseFactoryFfi.openDatabase(
       path,
-      options: OpenDatabaseOptions(version: 4, onUpgrade: HistoryDatabase.migrate),
+      options:
+          OpenDatabaseOptions(version: 4, onUpgrade: HistoryDatabase.migrate),
     );
-    final rows = (await v4.query('history')).map(HistoryRecord.fromMap).toList();
+    final rows =
+        (await v4.query('history')).map(HistoryRecord.fromMap).toList();
     await v4.close();
     expect(rows, hasLength(1));
     expect(rows.single.work.id, 5);
@@ -119,7 +137,7 @@ class _NoSource implements SourceConnector {
 
 class _Audience extends AudienceNotifier {
   _Audience()
-    : super(store: AudienceModeStore(), applyRuntimeMode: (_) async {}) {
+      : super(store: AudienceModeStore(), applyRuntimeMode: (_) async {}) {
     state = const AudienceState(ready: true);
   }
 }
@@ -175,12 +193,12 @@ Future<void> _tapCard(WidgetTester tester, {SourceWork? sourceWork}) async {
 }
 
 Widget _historyCard() => HistoryWorkCard(
-  record: HistoryRecord(
-    work: sourceWorkToHistoryWork(_work),
-    lastPlayedTime: DateTime.fromMillisecondsSinceEpoch(1000),
-    sourceWork: _work,
-  ),
-);
+      record: HistoryRecord(
+        work: sourceWorkToHistoryWork(_work),
+        lastPlayedTime: DateTime.fromMillisecondsSinceEpoch(1000),
+        sourceWork: _work,
+      ),
+    );
 
 void cardTests() {
   testWidgets('negative-id history card opens SourceDetailScreen',

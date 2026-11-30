@@ -14,6 +14,9 @@ class HistoryDatabase {
 
   HistoryDatabase._init();
 
+  @visibleForTesting
+  static set databaseForTest(Database? db) => _database = db;
+
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDB('history.db');
