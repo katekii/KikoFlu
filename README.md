@@ -6,6 +6,8 @@
   A cross-platform doujin voice client for self-hosted Kikoeru servers and online services.
   Built with Flutter — supports Android, Windows, macOS, Linux, iOS.
 
+  An independent fork of [Rikunss/KikoFlu](https://github.com/Rikunss/KikoFlu) (Edge) with our own listening interface, sources, local subtitles and content filter.
+
   [![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)](https://flutter.dev)
   [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](#)
   [![License](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -37,7 +39,7 @@
 
 ## Download
 
-Get the latest build from [Releases](https://github.com/Rikunss/KikoFlu/releases/latest).
+Get the latest build from [Releases](https://github.com/katekii/KikoFlu/releases/latest).
 
 ## Build from Source
 
@@ -45,7 +47,7 @@ Get the latest build from [Releases](https://github.com/Rikunss/KikoFlu/releases
 - Flutter SDK 3.0+ & Dart SDK 3.0+
 
 ```bash
-git clone https://github.com/Rikunss/KikoFlu.git
+git clone https://github.com/katekii/KikoFlu.git
 cd KikoFlu
 flutter pub get
 ```
@@ -65,11 +67,16 @@ flutter pub get
 - **[decent-player](https://github.com/Ma145/decent-player)** — Bit-perfect USB DAC audio output via libusb (open source)
 - **[Kikoeru](https://github.com/Number178/kikoeru-express)** — Self-hosted backend server
 - **[asmr.one](https://www.asmr.one)** — Online service
+- **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** & **[OpenAI Whisper](https://github.com/openai/whisper)** — On-device speech recognition for local subtitles (MIT)
+- **[KikoFlu Edge](https://github.com/Rikunss/KikoFlu)** — Upstream this fork is built on
 
 ### Contributors
 
 - **Meteor-Sage** — Original author & lead developer
-- **Rikunss** — Maintainer
+- **Rikunss** — KikoFlu Edge maintainer
+- **pa-jesusf** — Earlier fork this work started from
+- **katekii** — Maintainer of this fork (listening interface, sources, local subtitles, content filter)
+- Plus everyone in the [contributors graph](https://github.com/katekii/KikoFlu/graphs/contributors)
 
 ## License
 
@@ -77,5 +84,5 @@ flutter pub get
 
 ## Contact
 
-- **Issues**: [GitHub Issues](https://github.com/Rikunss/KikoFlu/issues)
-- **Community**: [Telegram](https://t.me/+_hM6nLD2VPM2NTRl)
+- **Issues**: [GitHub Issues](https://github.com/katekii/KikoFlu/issues)
+- **Upstream community**: [KikoFlu Edge Telegram](https://t.me/+_hM6nLD2VPM2NTRl)
